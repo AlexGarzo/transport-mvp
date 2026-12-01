@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from '@/shared/components/ProtectedRoute'
+import { RouteErrorBoundary } from '@/shared/components/RouteErrorBoundary'
 import { Truck } from 'lucide-react'
 
 const LoginPage = lazy(() => import('@/modules/auth/pages/LoginPage').then(m => ({ default: m.LoginPage })))
@@ -22,15 +23,24 @@ function PageLoader() {
 
 export const router = createBrowserRouter([
   // Ruta raíz → redirige al formulario de solicitudes
-  { path: '/', element: <Navigate to="/solicitudes" replace /> },
+  {
+    path: '/',
+    element: <Navigate to="/solicitudes" replace />,
+    errorElement: <RouteErrorBoundary />,
+  },
 
   // Página de login (pública)
-  { path: '/login', element: <Suspense fallback={<PageLoader />}><LoginPage /></Suspense> },
+  {
+    path: '/login',
+    element: <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>,
+    errorElement: <RouteErrorBoundary />,
+  },
 
   // Módulo 1 — Solicitante (Todos los roles institucionales pueden crear y consultar solicitudes)
   {
     path: '/solicitudes',
     element: <ProtectedRoute roles={['solicitante', 'admin', 'coordinador', 'conductor']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <Suspense fallback={<PageLoader />}><RequestsPage /></Suspense> },
     ],
@@ -39,6 +49,7 @@ export const router = createBrowserRouter([
   {
     path: '/nueva-solicitud',
     element: <ProtectedRoute roles={['solicitante', 'admin', 'coordinador', 'conductor']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <Suspense fallback={<PageLoader />}><NewRequestPage /></Suspense> },
     ],
@@ -48,6 +59,7 @@ export const router = createBrowserRouter([
   {
     path: '/coordinacion',
     element: <ProtectedRoute roles={['admin', 'coordinador']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <Suspense fallback={<PageLoader />}><CoordinationPage /></Suspense> },
     ],
@@ -57,6 +69,7 @@ export const router = createBrowserRouter([
   {
     path: '/conductor',
     element: <ProtectedRoute roles={['conductor', 'admin']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <Suspense fallback={<PageLoader />}><DriverPage /></Suspense> },
     ],

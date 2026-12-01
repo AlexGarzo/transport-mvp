@@ -1,14 +1,15 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import type { UserRole } from '@/shared/types/domain.types'
+import { toast } from 'sonner'
 
 interface AuthContextType {
   user: User | null
   role: UserRole | null
   loading: boolean
   isAuthenticated: boolean
-  signInWithGoogle: () => ReturnType<typeof supabase.auth.signInWithOAuth>
+  signInWithGoogle: () => Promise<void>
   setRoleAsDemo: (role: UserRole) => void
   signOut: () => Promise<void>
 }
@@ -73,7 +74,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    // 2. Si no hay demo, consultar sesión real de Supabase
+    // 2. Si Supabase no está configurado, iniciar inmediatamente en demo (solicitante)
+    if (!isSupabaseConfigured) {
+      setRoleAsDemo('solicitante')
+      return
+    }
+
+    // 3. Si hay Supabase configurado, consultar sesión real
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         const supaUser = session.user
@@ -82,7 +89,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRole(supaRole)
         setLoading(false)
       } else {
-        // Por defecto para entorno de pruebas/preview iniciamos como solicitante
         setRoleAsDemo('solicitante')
       }
     }).catch(() => {
@@ -90,20 +96,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }, [setRoleAsDemo])
 
-  const signInWithGoogle = useCallback(() =>
-    supabase.auth.signInWithOAuth({
+  const signInWithGoogle = useCallback(async () => {
+    if (!isSupabaseConfigured) {
+      toast.info('Modo demostración activo. Puedes acceder directamente usando los botones de prueba.')
+      return
+    }
+    await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/solicitudes`,
       },
-    }), [])
+    })
+  }, [])
 
   const signOut = useCallback(async () => {
     localStorage.removeItem('demo_active_role')
-    try {
-      await supabase.auth.signOut()
-    } catch {
-      // offline fallback
+    if (isSupabaseConfigured) {
+      try {
+        await supabase.auth.signOut()
+      } catch {
+        // offline fallback
+      }
     }
     setUser(null)
     setRole(null)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { DEFAULT_SEDES } from '@/shared/lib/mockData'
 import type { Sede } from '@/shared/types/domain.types'
 
@@ -8,6 +8,11 @@ export function useSedes() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setSedes(DEFAULT_SEDES)
+      return
+    }
+
     async function fetchSedes() {
       try {
         const { data, error } = await supabase

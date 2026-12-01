@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AppLayout } from '@/shared/components/AppLayout'
 import { useDriverAssignments } from '../hooks/useDriverAssignments'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 import { toast } from 'sonner'
 import { 
@@ -24,13 +24,15 @@ export function DriverPage() {
     setProcessingId(sol.id)
     try {
       LocalStore.updateSolicitud(sol.id, { estado: 'EN_CAMINO' })
-      await supabase
-        .from('solicitudes')
-        .update({
-          estado: 'EN_CAMINO',
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', sol.id)
+      if (isSupabaseConfigured) {
+        await supabase
+          .from('solicitudes')
+          .update({
+            estado: 'EN_CAMINO',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', sol.id)
+      }
 
       toast.success('¡Recogida confirmada! Estado actualizado a EN CAMINO 📍')
       refetch()
@@ -48,13 +50,15 @@ export function DriverPage() {
     setProcessingId(sol.id)
     try {
       LocalStore.updateSolicitud(sol.id, { estado: 'COMPLETADO' })
-      await supabase
-        .from('solicitudes')
-        .update({
-          estado: 'COMPLETADO',
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', sol.id)
+      if (isSupabaseConfigured) {
+        await supabase
+          .from('solicitudes')
+          .update({
+            estado: 'COMPLETADO',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', sol.id)
+      }
 
       toast.success('¡Servicio completado y registrado! ✅')
       refetch()

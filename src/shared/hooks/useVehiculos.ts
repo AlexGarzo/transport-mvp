@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { DEFAULT_VEHICULOS } from '@/shared/lib/mockData'
 import type { Vehiculo } from '@/shared/types/domain.types'
 
 export function useVehiculos(soloDisponibles = false) {
-  const [vehiculos, setVehiculos] = useState<Vehiculo[]>(DEFAULT_VEHICULOS)
+  const [vehiculos, setVehiculos] = useState<Vehiculo[]>(
+    soloDisponibles ? DEFAULT_VEHICULOS.filter(v => v.disponible) : DEFAULT_VEHICULOS
+  )
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setVehiculos(soloDisponibles ? DEFAULT_VEHICULOS.filter(v => v.disponible) : DEFAULT_VEHICULOS)
+      return
+    }
+
     async function fetchVehiculos() {
       try {
         let query = supabase.from('vehiculos').select('*').order('placa')

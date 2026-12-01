@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 import type { Solicitud } from '@/shared/types/domain.types'
 
@@ -8,6 +8,12 @@ export function useMisSolicitudes() {
   const [loading, setLoading] = useState(true)
 
   const loadSolicitudes = useCallback(async () => {
+    if (!isSupabaseConfigured) {
+      setSolicitudes(LocalStore.getSolicitudes())
+      setLoading(false)
+      return
+    }
+
     try {
       const { data: { user } } = await supabase.auth.getUser()
       const { data, error } = await supabase
@@ -33,6 +39,12 @@ export function useMisSolicitudes() {
 
     const handleUpdate = () => loadSolicitudes()
     window.addEventListener('solicitudes-updated', handleUpdate)
+
+    if (!isSupabaseConfigured) {
+      return () => {
+        window.removeEventListener('solicitudes-updated', handleUpdate)
+      }
+    }
 
     const channel = supabase
       .channel('mis-solicitudes')
