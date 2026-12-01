@@ -8,7 +8,8 @@ export function useDriverAssignments() {
   const [loading, setLoading] = useState(true)
 
   const fetchAsignaciones = useCallback(async () => {
-    if (!isSupabaseConfigured) {
+    const isDemo = !isSupabaseConfigured || Boolean(localStorage.getItem('demo_active_role'))
+    if (isDemo) {
       const local = LocalStore.getSolicitudes()
       const filtered = local.filter(s => ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'].includes(s.estado))
       setAsignaciones(filtered)
@@ -23,12 +24,12 @@ export function useDriverAssignments() {
         .in('estado', ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'])
         .order('prioridad_manual', { ascending: true })
 
-      if (error || !data || data.length === 0) {
+      if (error) {
         const local = LocalStore.getSolicitudes()
         const filtered = local.filter(s => ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'].includes(s.estado))
         setAsignaciones(filtered)
       } else {
-        setAsignaciones(data as unknown as Solicitud[])
+        setAsignaciones((data ?? []) as unknown as Solicitud[])
       }
     } catch {
       const local = LocalStore.getSolicitudes()

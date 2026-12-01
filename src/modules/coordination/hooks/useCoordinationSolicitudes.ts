@@ -8,7 +8,8 @@ export function useCoordinationSolicitudes() {
   const [loading, setLoading] = useState(true)
 
   const fetchSolicitudes = useCallback(async () => {
-    if (!isSupabaseConfigured) {
+    const isDemo = !isSupabaseConfigured || Boolean(localStorage.getItem('demo_active_role'))
+    if (isDemo) {
       const local = LocalStore.getSolicitudes()
       setSolicitudes(local.sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)))
       setLoading(false)
@@ -21,11 +22,11 @@ export function useCoordinationSolicitudes() {
         .select('*, sedes(nombre), dependencias(nombre), vehiculos(placa, tipo)')
         .order('prioridad_manual', { ascending: true })
 
-      if (error || !data || data.length === 0) {
+      if (error) {
         const local = LocalStore.getSolicitudes()
         setSolicitudes(local.sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)))
       } else {
-        setSolicitudes(data as unknown as Solicitud[])
+        setSolicitudes((data ?? []) as unknown as Solicitud[])
       }
     } catch {
       const local = LocalStore.getSolicitudes()

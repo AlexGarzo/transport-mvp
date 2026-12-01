@@ -100,7 +100,7 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
         prioridad_manual: prioridad
       }
 
-      if (!isSupabaseConfigured) {
+      if (!isSupabaseConfigured || Boolean(localStorage.getItem('demo_active_role'))) {
         LocalStore.saveSolicitud(payload as any)
         toast.success(`Solicitud registrada con éxito (Prioridad calculada: ${prioridad})`)
         onSuccess?.()

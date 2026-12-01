@@ -8,7 +8,8 @@ export function useMisSolicitudes() {
   const [loading, setLoading] = useState(true)
 
   const loadSolicitudes = useCallback(async () => {
-    if (!isSupabaseConfigured) {
+    const isDemo = !isSupabaseConfigured || Boolean(localStorage.getItem('demo_active_role'))
+    if (isDemo) {
       setSolicitudes(LocalStore.getSolicitudes())
       setLoading(false)
       return
@@ -16,16 +17,20 @@ export function useMisSolicitudes() {
 
     try {
       const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        setSolicitudes([])
+        return
+      }
       const { data, error } = await supabase
         .from('solicitudes')
         .select('*, sedes(nombre), dependencias(nombre), vehiculos(placa, tipo)')
-        .eq('solicitante_id', user?.id || '')
+        .eq('solicitante_id', user.id)
         .order('created_at', { ascending: false })
 
-      if (error || !data || data.length === 0) {
+      if (error) {
         setSolicitudes(LocalStore.getSolicitudes())
       } else {
-        setSolicitudes(data as unknown as Solicitud[])
+        setSolicitudes((data ?? []) as unknown as Solicitud[])
       }
     } catch {
       setSolicitudes(LocalStore.getSolicitudes())
