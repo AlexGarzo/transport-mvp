@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
-import { Truck, ClipboardList, LayoutDashboard, Car, LogOut } from 'lucide-react'
+import { Truck, ClipboardList, LayoutDashboard, Car, LogOut, Download } from 'lucide-react'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
+import { usePwaInstall } from '@/shared/hooks/usePwaInstall'
 import { cn } from '@/shared/lib/utils'
 import type { UserRole } from '@/shared/types/domain.types'
 
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, role, signOut, setRoleAsDemo } = useAuth()
+  const { canInstall, promptInstall } = usePwaInstall()
   const navigate = useNavigate()
   const currentPath = window.location.pathname
 
@@ -68,6 +70,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
             {/* Selector de Rol y Perfil Activo */}
             <div className="flex items-center gap-3">
+              {canInstall && (
+                <button
+                  type="button"
+                  onClick={promptInstall}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                  title="Instalar aplicación en este dispositivo"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Instalar App</span>
+                </button>
+              )}
+
               {/* Selector Rápido de Rol */}
               <div className="hidden sm:flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl text-xs">
                 <span className="text-2xs text-gray-500 font-bold px-1.5">Rol:</span>

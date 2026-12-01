@@ -107,9 +107,27 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
 
       if (error) {
         LocalStore.saveSolicitud(payload as any)
-        toast.success(`Solicitud registrada (Prioridad calculada: ${prioridad})`)
+        toast.warning('Solicitud guardada localmente (sin conexión al servidor)', {
+          description: `Prioridad calculada: ${prioridad}. Se sincronizará cuando se restablezca la conexión.`,
+        })
       } else {
-        LocalStore.saveSolicitud({ ...payload, id: data?.[0]?.id } as any)
+        const solicitudId = data?.[0]?.id
+        LocalStore.saveSolicitud({ ...payload, id: solicitudId } as any)
+
+        // Subir archivos adjuntos a Supabase Storage
+        if (selectedFiles.length > 0 && solicitudId) {
+          for (const file of selectedFiles) {
+            const filePath = `solicitudes/${solicitudId}/${Date.now()}-${file.name}`
+            const { error: uploadError } = await supabase.storage
+              .from('adjuntos-solicitudes')
+              .upload(filePath, file)
+            if (uploadError) {
+              console.error('Error subiendo archivo:', uploadError)
+              toast.warning(`No se pudo subir el archivo: ${file.name}`)
+            }
+          }
+        }
+
         toast.success(`Solicitud registrada con éxito (Prioridad asignada: ${prioridad})`)
       }
 

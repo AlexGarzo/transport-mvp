@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AppLayout } from '@/shared/components/AppLayout'
 import { RequestForm } from '../components/RequestForm'
 import { useMisSolicitudes } from '../hooks/useMisSolicitudes'
@@ -19,6 +20,7 @@ import type { EstadoSolicitud, Solicitud } from '@/shared/types/domain.types'
 export function RequestsPage() {
   const [selectedTicket, setSelectedTicket] = useState<Solicitud | null>(null)
   const { solicitudes, loading } = useMisSolicitudes()
+  const navigate = useNavigate()
 
   const getStatusBadge = (estado: EstadoSolicitud) => {
     switch (estado) {
@@ -72,7 +74,7 @@ export function RequestsPage() {
           </div>
           
           <button
-            onClick={() => window.location.assign('/nueva-solicitud')}
+            onClick={() => navigate('/nueva-solicitud')}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-medium transition-all shadow-sm"
           >
             <Plus className="w-4 h-4" />
@@ -97,7 +99,7 @@ export function RequestsPage() {
                   Crea tu primer requerimiento de transporte institucional haciendo clic en el botón de arriba.
                 </p>
                 <button
-                  onClick={() => window.location.assign('/nueva-solicitud')}
+                  onClick={() => navigate('/nueva-solicitud')}
                   className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm"
                 >
                   <Plus className="w-4 h-4" />
@@ -267,7 +269,8 @@ export function RequestsPage() {
 }
 
 export function NewRequestPage() {
-  const returnToList = () => window.location.assign('/solicitudes')
+  const navigate = useNavigate()
+  const returnToList = () => navigate('/solicitudes')
 
   return (
     <AppLayout>

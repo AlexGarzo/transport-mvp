@@ -1,23 +1,38 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from '@/shared/components/ProtectedRoute'
-import { LoginPage } from '@/modules/auth/pages/LoginPage'
-import { NewRequestPage, RequestsPage } from '@/modules/requests/pages/RequestsPage'
-import { CoordinationPage } from '@/modules/coordination/pages/CoordinationPage'
-import { DriverPage } from '@/modules/driver/pages/DriverPage'
+import { Truck } from 'lucide-react'
+
+const LoginPage = lazy(() => import('@/modules/auth/pages/LoginPage').then(m => ({ default: m.LoginPage })))
+const RequestsPage = lazy(() => import('@/modules/requests/pages/RequestsPage').then(m => ({ default: m.RequestsPage })))
+const NewRequestPage = lazy(() => import('@/modules/requests/pages/RequestsPage').then(m => ({ default: m.NewRequestPage })))
+const CoordinationPage = lazy(() => import('@/modules/coordination/pages/CoordinationPage').then(m => ({ default: m.CoordinationPage })))
+const DriverPage = lazy(() => import('@/modules/driver/pages/DriverPage').then(m => ({ default: m.DriverPage })))
+
+function PageLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center space-y-3">
+        <Truck className="w-10 h-10 text-blue-600 mx-auto animate-pulse" />
+        <p className="text-sm text-gray-500">Cargando módulo...</p>
+      </div>
+    </div>
+  )
+}
 
 export const router = createBrowserRouter([
   // Ruta raíz → redirige al formulario de solicitudes
   { path: '/', element: <Navigate to="/solicitudes" replace /> },
 
   // Página de login (pública)
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', element: <Suspense fallback={<PageLoader />}><LoginPage /></Suspense> },
 
   // Módulo 1 — Solicitante (Todos los roles institucionales pueden crear y consultar solicitudes)
   {
     path: '/solicitudes',
     element: <ProtectedRoute roles={['solicitante', 'admin', 'coordinador', 'conductor']} />,
     children: [
-      { index: true, element: <RequestsPage /> },
+      { index: true, element: <Suspense fallback={<PageLoader />}><RequestsPage /></Suspense> },
     ],
   },
 
@@ -25,7 +40,7 @@ export const router = createBrowserRouter([
     path: '/nueva-solicitud',
     element: <ProtectedRoute roles={['solicitante', 'admin', 'coordinador', 'conductor']} />,
     children: [
-      { index: true, element: <NewRequestPage /> },
+      { index: true, element: <Suspense fallback={<PageLoader />}><NewRequestPage /></Suspense> },
     ],
   },
 
@@ -34,7 +49,7 @@ export const router = createBrowserRouter([
     path: '/coordinacion',
     element: <ProtectedRoute roles={['admin', 'coordinador']} />,
     children: [
-      { index: true, element: <CoordinationPage /> },
+      { index: true, element: <Suspense fallback={<PageLoader />}><CoordinationPage /></Suspense> },
     ],
   },
 
@@ -43,7 +58,7 @@ export const router = createBrowserRouter([
     path: '/conductor',
     element: <ProtectedRoute roles={['conductor', 'admin']} />,
     children: [
-      { index: true, element: <DriverPage /> },
+      { index: true, element: <Suspense fallback={<PageLoader />}><DriverPage /></Suspense> },
     ],
   },
 
