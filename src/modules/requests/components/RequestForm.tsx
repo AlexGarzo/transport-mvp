@@ -22,7 +22,7 @@ import { useSedes } from '@/shared/hooks/useSedes'
 import { useDependencias } from '@/shared/hooks/useDependencias'
 import { FileUploadField } from './FileUploadField'
 import { calcularPrioridadSugerida } from '@/shared/utils/prioridad'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 
 interface RequestFormProps {
@@ -98,6 +98,13 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
         estado: 'RECIBIDO',
         prioridad_sugerida: prioridad,
         prioridad_manual: prioridad
+      }
+
+      if (!isSupabaseConfigured) {
+        LocalStore.saveSolicitud(payload as any)
+        toast.success(`Solicitud registrada con éxito (Prioridad calculada: ${prioridad})`)
+        onSuccess?.()
+        return
       }
 
       const { data, error } = await supabase

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 import type { Solicitud } from '@/shared/types/domain.types'
 
@@ -8,6 +8,13 @@ export function useCoordinationSolicitudes() {
   const [loading, setLoading] = useState(true)
 
   const fetchSolicitudes = useCallback(async () => {
+    if (!isSupabaseConfigured) {
+      const local = LocalStore.getSolicitudes()
+      setSolicitudes(local.sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)))
+      setLoading(false)
+      return
+    }
+
     try {
       const { data, error } = await supabase
         .from('solicitudes')
@@ -33,6 +40,12 @@ export function useCoordinationSolicitudes() {
 
     const handleUpdate = () => fetchSolicitudes()
     window.addEventListener('solicitudes-updated', handleUpdate)
+
+    if (!isSupabaseConfigured) {
+      return () => {
+        window.removeEventListener('solicitudes-updated', handleUpdate)
+      }
+    }
 
     const channel = supabase
       .channel('coordinacion-realtime')

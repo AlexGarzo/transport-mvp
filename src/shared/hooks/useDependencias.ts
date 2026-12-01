@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { DEFAULT_DEPENDENCIAS } from '@/shared/lib/mockData'
 import type { Dependencia } from '@/shared/types/domain.types'
 
@@ -10,6 +10,12 @@ export function useDependencias(sedeId: string | null) {
   useEffect(() => {
     if (!sedeId) {
       setDependencias([])
+      return
+    }
+
+    if (!isSupabaseConfigured) {
+      const filtered = DEFAULT_DEPENDENCIAS.filter(d => d.sede_id === sedeId)
+      setDependencias(filtered)
       return
     }
 

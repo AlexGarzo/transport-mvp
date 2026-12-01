@@ -3,7 +3,7 @@ import { AppLayout } from '@/shared/components/AppLayout'
 import { useCoordinationSolicitudes } from '../hooks/useCoordinationSolicitudes'
 import { useSedes } from '@/shared/hooks/useSedes'
 import { useVehiculos } from '@/shared/hooks/useVehiculos'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 import { toast } from 'sonner'
 import { 
@@ -84,7 +84,9 @@ export function CoordinationPage() {
       }
 
       LocalStore.updateSolicitud(activeSolicitud.id, updates)
-      await supabase.from('solicitudes').update(updates).eq('id', activeSolicitud.id)
+      if (isSupabaseConfigured) {
+        await supabase.from('solicitudes').update(updates).eq('id', activeSolicitud.id)
+      }
 
       toast.success('Solicitud despachada y vehículo asignado')
       refetch()
@@ -106,13 +108,15 @@ export function CoordinationPage() {
         estado: 'CANCELADO',
         notas_logistica: `CANCELADO: ${motivo}`
       })
-      await supabase
-        .from('solicitudes')
-        .update({
-          estado: 'CANCELADO',
-          notas_logistica: `CANCELADO: ${motivo}`
-        })
-        .eq('id', solId)
+      if (isSupabaseConfigured) {
+        await supabase
+          .from('solicitudes')
+          .update({
+            estado: 'CANCELADO',
+            notas_logistica: `CANCELADO: ${motivo}`
+          })
+          .eq('id', solId)
+      }
 
       toast.success('Solicitud cancelada')
       refetch()

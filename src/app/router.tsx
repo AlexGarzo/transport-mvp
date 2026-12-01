@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from '@/shared/components/ProtectedRoute'
+import { RouteErrorBoundary } from '@/shared/components/RouteErrorBoundary'
 import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { NewRequestPage, RequestsPage } from '@/modules/requests/pages/RequestsPage'
 import { CoordinationPage } from '@/modules/coordination/pages/CoordinationPage'
@@ -7,15 +8,24 @@ import { DriverPage } from '@/modules/driver/pages/DriverPage'
 
 export const router = createBrowserRouter([
   // Ruta raíz → redirige al formulario de solicitudes
-  { path: '/', element: <Navigate to="/solicitudes" replace /> },
+  {
+    path: '/',
+    element: <Navigate to="/solicitudes" replace />,
+    errorElement: <RouteErrorBoundary />,
+  },
 
   // Página de login (pública)
-  { path: '/login', element: <LoginPage /> },
+  {
+    path: '/login',
+    element: <LoginPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
 
   // Módulo 1 — Solicitante (Todos los roles institucionales pueden crear y consultar solicitudes)
   {
     path: '/solicitudes',
     element: <ProtectedRoute roles={['solicitante', 'admin', 'coordinador', 'conductor']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <RequestsPage /> },
     ],
@@ -24,6 +34,7 @@ export const router = createBrowserRouter([
   {
     path: '/nueva-solicitud',
     element: <ProtectedRoute roles={['solicitante', 'admin', 'coordinador', 'conductor']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <NewRequestPage /> },
     ],
@@ -33,6 +44,7 @@ export const router = createBrowserRouter([
   {
     path: '/coordinacion',
     element: <ProtectedRoute roles={['admin', 'coordinador']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <CoordinationPage /> },
     ],
@@ -42,6 +54,7 @@ export const router = createBrowserRouter([
   {
     path: '/conductor',
     element: <ProtectedRoute roles={['conductor', 'admin']} />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <DriverPage /> },
     ],
