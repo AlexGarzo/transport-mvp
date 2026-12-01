@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 import type { Solicitud } from '@/shared/types/domain.types'
 
@@ -8,6 +8,14 @@ export function useDriverAssignments() {
   const [loading, setLoading] = useState(true)
 
   const fetchAsignaciones = useCallback(async () => {
+    if (!isSupabaseConfigured) {
+      const local = LocalStore.getSolicitudes()
+      const filtered = local.filter(s => ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'].includes(s.estado))
+      setAsignaciones(filtered)
+      setLoading(false)
+      return
+    }
+
     try {
       const { data, error } = await supabase
         .from('solicitudes')
@@ -36,6 +44,12 @@ export function useDriverAssignments() {
 
     const handleUpdate = () => fetchAsignaciones()
     window.addEventListener('solicitudes-updated', handleUpdate)
+
+    if (!isSupabaseConfigured) {
+      return () => {
+        window.removeEventListener('solicitudes-updated', handleUpdate)
+      }
+    }
 
     const channel = supabase
       .channel('conductor-realtime')
