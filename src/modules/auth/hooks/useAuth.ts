@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { supabase } from '@/shared/lib/supabase'
+import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import type { UserRole } from '@/shared/types/domain.types'
 
 interface AuthState {
@@ -101,13 +101,18 @@ export function useAuth() {
     })
   }
 
-  const signInWithGoogle = () =>
+  const signInWithGoogle = () => {
+    if (!isSupabaseConfigured) {
+      alert('Las credenciales de Supabase no están configuradas en las variables de entorno. Puedes ingresar usando el "Acceso Rápido de Prueba (Demo)".')
+      return
+    }
     supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/solicitudes`,
       },
     })
+  }
 
   const signOut = async () => {
     localStorage.removeItem('demo_active_role')
