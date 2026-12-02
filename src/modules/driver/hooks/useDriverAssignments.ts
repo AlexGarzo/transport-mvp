@@ -23,7 +23,7 @@ export function useDriverAssignments() {
     try {
       const { data, error } = await supabase
         .from('solicitudes')
-        .select('*, vehiculos(placa, tipo), sedes(nombre)')
+        .select('*, sedes(nombre)')
         .in('estado', DRIVER_VISIBLE_STATES)
         .order('prioridad_manual', { ascending: true })
         .order('created_at', { ascending: false })

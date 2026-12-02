@@ -18,7 +18,7 @@ export function useCoordinationSolicitudes() {
     try {
       const { data, error } = await supabase
         .from('solicitudes')
-        .select('*, sedes(nombre), dependencias(nombre), vehiculos(placa, tipo)')
+        .select('*, sedes(nombre), dependencias(nombre)')
         .order('prioridad_manual', { ascending: true })
 
       if (error) {

@@ -22,7 +22,7 @@ export function useMisSolicitudes() {
       }
       const { data, error } = await supabase
         .from('solicitudes')
-        .select('*, sedes(nombre), dependencias(nombre), vehiculos(placa, tipo)')
+        .select('*, sedes(nombre), dependencias(nombre)')
         .eq('solicitante_id', user.id)
         .order('created_at', { ascending: false })
 

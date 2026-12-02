@@ -12,7 +12,6 @@ export interface ActaEntregaData {
   destino: string
   tipoLabel: string
   insumos?: string
-  vehiculoTexto?: string
   operadorNombre: string
   receptorNombre: string
   receptorDocumento?: string
@@ -68,7 +67,6 @@ export function buildActaHtml(data: ActaEntregaData): string {
         ${row('Origen', data.origen)}
         ${row('Destino', data.destino)}
         ${row('Insumos / Carga', data.insumos || 'No especificado')}
-        ${row('Vehículo', data.vehiculoTexto)}
         ${row('Operador Responsable', data.operadorNombre)}
         ${row('Recibido por', data.receptorNombre)}
         ${row('Documento / Cargo Receptor', data.receptorDocumento)}
@@ -139,7 +137,6 @@ export async function generateActaPdf(
   y += 4
   addSectionTitle('2. EJECUCIÓN Y ENTREGA')
   addField('Operador', data.operadorNombre)
-  addField('Vehículo', data.vehiculoTexto)
   addField('Recibido por', data.receptorNombre)
   addField('Documento / Cargo', data.receptorDocumento)
   addField('Fecha y Hora', data.fechaHoraEntrega)
@@ -202,7 +199,6 @@ export function buildActaMailtoUrl(data: ActaEntregaData): string {
     `• Tipo: ${data.tipoLabel}`,
     `• Ruta: ${data.origen} -> ${data.destino}`,
     `• Insumos: ${data.insumos || 'No especificado'}`,
-    ...(data.vehiculoTexto ? [`• Vehículo: ${data.vehiculoTexto}`] : []),
     `• Operador: ${data.operadorNombre}`,
     `• Recibido por: ${data.receptorNombre}${data.receptorDocumento ? ` (${data.receptorDocumento})` : ''}`,
     `• Observaciones: ${data.observacionesEntrega || 'Sin novedades'}`,
@@ -289,9 +285,6 @@ export async function downloadActaForSolicitud(
     destino: solicitud.destino,
     tipoLabel,
     insumos: solicitud.insumos,
-    vehiculoTexto: solicitud.vehiculos
-      ? `${solicitud.vehiculos.tipo.toUpperCase()} (${solicitud.vehiculos.placa})`
-      : undefined,
     operadorNombre: 'Operador Logístico',
     receptorNombre: 'Registrado en sistema',
     observacionesEntrega: solicitud.notas_logistica,

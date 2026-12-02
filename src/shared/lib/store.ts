@@ -1,4 +1,4 @@
-import { INITIAL_SOLICITUDES, DEFAULT_SEDES, DEFAULT_DEPENDENCIAS, DEFAULT_VEHICULOS } from './mockData'
+import { INITIAL_SOLICITUDES, DEFAULT_SEDES, DEFAULT_DEPENDENCIAS } from './mockData'
 import type { Solicitud } from '@/shared/types/domain.types'
 
 const STORAGE_KEY = 'transport_solicitudes_v1'
@@ -15,17 +15,42 @@ function esSolicitudDeEstadio(solicitud: Solicitud): boolean {
     || contieneEstadio(solicitud.destino)
 }
 
+function limpiarVehiculoLegado(solicitud: Solicitud): { item: Solicitud; changed: boolean } {
+  const tieneNotaVan = Boolean(solicitud.notas_logistica?.includes('Van ABC-123'))
+  const tieneVehiculo = Boolean(solicitud.vehiculo_id || solicitud.vehiculos)
+  if (!tieneNotaVan && !tieneVehiculo) {
+    return { item: solicitud, changed: false }
+  }
+
+  const { vehiculo_id: _vId, vehiculos: _vObj, ...rest } = solicitud
+  return {
+    item: {
+      ...rest,
+      notas_logistica: tieneNotaVan
+        ? solicitud.notas_logistica?.replace('Van ABC-123 en camino.', 'En camino.')
+        : solicitud.notas_logistica,
+    },
+    changed: true,
+  }
+}
+
 export const LocalStore = {
   getSolicitudes(): Solicitud[] {
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
       if (stored) {
         const solicitudes = JSON.parse(stored) as Solicitud[]
-        const solicitudesVigentes = solicitudes.filter((solicitud) => !esSolicitudDeEstadio(solicitud))
-        if (solicitudesVigentes.length !== solicitudes.length) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(solicitudesVigentes))
+        const sinEstadio = solicitudes.filter((solicitud) => !esSolicitudDeEstadio(solicitud))
+        let changed = sinEstadio.length !== solicitudes.length
+        const limpias = sinEstadio.map((solicitud) => {
+          const { item, changed: itemChanged } = limpiarVehiculoLegado(solicitud)
+          if (itemChanged) changed = true
+          return item
+        })
+        if (changed) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(limpias))
         }
-        return solicitudesVigentes
+        return limpias
       }
     } catch {
       // fallback
@@ -39,7 +64,6 @@ export const LocalStore = {
     const list = this.getSolicitudes()
     const sede = DEFAULT_SEDES.find(s => s.id === nueva.sede_id)
     const dep = DEFAULT_DEPENDENCIAS.find(d => d.id === nueva.dependencia_id)
-    const veh = DEFAULT_VEHICULOS.find(v => v.id === nueva.vehiculo_id)
 
     const created: Solicitud = {
       id: `sol-${Date.now().toString().slice(-4)}`,
@@ -60,7 +84,6 @@ export const LocalStore = {
       retirado_nombre: nueva.retirado_nombre,
       retirado_area: nueva.retirado_area,
       retirado_cargo: nueva.retirado_cargo,
-      vehiculo_id: nueva.vehiculo_id,
       estado: nueva.estado || 'RECIBIDO',
       prioridad_sugerida: nueva.prioridad_sugerida || 5,
       prioridad_manual: nueva.prioridad_manual || nueva.prioridad_sugerida || 5,
@@ -69,7 +92,6 @@ export const LocalStore = {
       updated_at: new Date().toISOString(),
       sedes: sede,
       dependencias: dep,
-      vehiculos: veh
     }
 
     const updated = [created, ...list]
@@ -83,13 +105,10 @@ export const LocalStore = {
     const index = list.findIndex(s => s.id === id)
     if (index === -1) return null
 
-    const veh = patch.vehiculo_id ? DEFAULT_VEHICULOS.find(v => v.id === patch.vehiculo_id) : list[index].vehiculos
-
     const updatedItem = {
       ...list[index],
       ...patch,
-      vehiculos: veh || list[index].vehiculos,
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     }
 
     list[index] = updatedItem
@@ -101,5 +120,5 @@ export const LocalStore = {
   resetDefaults() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_SOLICITUDES))
     window.dispatchEvent(new Event('solicitudes-updated'))
-  }
+  },
 }

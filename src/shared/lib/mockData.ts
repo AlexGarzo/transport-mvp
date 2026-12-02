@@ -90,17 +90,15 @@ export const INITIAL_SOLICITUDES: Solicitud[] = [
     origen: 'Sede Administrativa - Entrada Principal',
     destino: 'Sede Centro - Auditorio Central',
     fecha_gestion: new Date().toISOString().split('T')[0],
-    vehiculo_id: 'veh-1',
     estado: 'EN_CAMINO',
     prioridad_sugerida: 2,
     prioridad_manual: 2,
-    notas_logistica: 'Van ABC-123 en camino. El operador ya confirmó recogida en portería.',
+    notas_logistica: 'En camino. El operador ya confirmó recogida en portería.',
     created_at: new Date(Date.now() - 10800000).toISOString(),
     updated_at: new Date(Date.now() - 900000).toISOString(),
     sedes: DEFAULT_SEDES.find((sede) => sede.id === 'sede-1'),
     dependencias: DEFAULT_DEPENDENCIAS.find(
       (dependencia) => dependencia.sede_id === 'sede-1' && dependencia.nombre === 'Gerencia General'
     ),
-    vehiculos: DEFAULT_VEHICULOS[0]
   }
 ]

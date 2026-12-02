@@ -147,12 +147,6 @@ export function RequestsPage() {
                         </p>
                       )}
 
-                      {sol.vehiculos && (
-                        <p className="text-xs text-blue-700 font-medium">
-                          🚗 Vehículo Asignado: {sol.vehiculos.tipo.toUpperCase()} ({sol.vehiculos.placa})
-                        </p>
-                      )}
-
                       {sol.notas_logistica && (
                         <p className="text-xs text-slate-700 bg-blue-50/70 border border-blue-100 rounded-lg px-2.5 py-1.5">
                           <strong>Notificación del operador:</strong> {sol.notas_logistica}
