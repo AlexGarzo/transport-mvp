@@ -12,9 +12,11 @@ import {
   MapPin, 
   Calendar,
   XCircle,
-  Eye
+  Eye,
+  FileDown
 } from 'lucide-react'
 import { TIPO_LABELS, getPrioridadColor } from '@/shared/utils/prioridad'
+import { downloadActaForSolicitud } from '@/modules/driver/utils/actaEntrega'
 import type { EstadoSolicitud, Solicitud } from '@/shared/types/domain.types'
 
 export function RequestsPage() {
@@ -248,10 +250,22 @@ export function RequestsPage() {
                 )}
               </div>
 
-              <div className="pt-3 border-t border-gray-100 text-right">
+              <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                {selectedTicket.estado === 'COMPLETADO' ? (
+                  <button
+                    type="button"
+                    onClick={() => downloadActaForSolicitud(selectedTicket, TIPO_LABELS[selectedTicket.tipo] || selectedTicket.tipo)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    Descargar Acta de Entrega (PDF)
+                  </button>
+                ) : (
+                  <span />
+                )}
                 <button
                   onClick={() => setSelectedTicket(null)}
-                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold"
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   Cerrar
                 </button>

@@ -17,9 +17,19 @@ import {
   Calendar,
   Package,
   Truck,
+  FileDown,
 } from 'lucide-react'
 import { TIPO_LABELS, getPrioridadColor } from '@/shared/utils/prioridad'
 import type { EstadoSolicitud, Solicitud } from '@/shared/types/domain.types'
+import { ActaEntregaModal, type ActaCompletionResult } from '../components/ActaEntregaModal'
+import {
+  buildActaHtml,
+  buildActaNumero,
+  downloadActaForSolicitud,
+  generateActaPdf,
+  saveLocalActa,
+  type ActaEntregaData,
+} from '../utils/actaEntrega'
 
 const STATUS_BADGE_MAP: Record<EstadoSolicitud, { label: string; classes: string }> = {
   RECIBIDO: { label: 'Recibido (Por Recepcionar)', classes: 'bg-blue-100 text-blue-800 border border-blue-200' },
@@ -36,6 +46,7 @@ export function DriverPage() {
   const [processingId, setProcessingId] = useState<string | null>(null)
   const [vehiculosDraft, setVehiculosDraft] = useState<Record<string, string>>({})
   const [notasDraft, setNotasDraft] = useState<Record<string, string>>({})
+  const [actaTarget, setActaTarget] = useState<Solicitud | null>(null)
 
   const getSelectedVehiculo = (sol: Solicitud) =>
     vehiculosDraft[sol.id] ?? sol.vehiculo_id ?? ''
@@ -43,15 +54,22 @@ export function DriverPage() {
   const getSelectedNota = (sol: Solicitud) =>
     notasDraft[sol.id] ?? sol.notas_logistica ?? ''
 
+  const getVehiculoTexto = (sol: Solicitud) => {
+    const selectedId = getSelectedVehiculo(sol)
+    const found = vehiculos.find(v => v.id === selectedId) ?? sol.vehiculos
+    return found ? `${found.tipo.toUpperCase()} (${found.placa})` : 'Sin vehículo asignado'
+  }
+
   const updateSolicitudEstado = async (
     sol: Solicitud,
     nuevoEstado: EstadoSolicitud,
-    successMessage: string
+    successMessage: string,
+    overrideNota?: string
   ) => {
     setProcessingId(sol.id)
     try {
       const vehiculoId = getSelectedVehiculo(sol)
-      const nota = getSelectedNota(sol).trim()
+      const nota = (overrideNota ?? getSelectedNota(sol)).trim()
 
       const updates: Partial<Solicitud> = {
         estado: nuevoEstado,
@@ -94,11 +112,14 @@ export function DriverPage() {
         }
       }
 
-      toast.success(successMessage)
+      if (successMessage) {
+        toast.success(successMessage)
+      }
       refetch()
     } catch (err) {
       console.error(err)
       toast.error('No se pudo actualizar el estado de la solicitud')
+      throw err
     } finally {
       setProcessingId(null)
     }
@@ -114,10 +135,99 @@ export function DriverPage() {
     await updateSolicitudEstado(sol, sol.estado, 'Notificación de estado enviada')
   }
 
-  const handleCerrarServicio = async (sol: Solicitud) => {
-    const confirm = window.confirm('¿Confirmas que la entrega o traslado fue completado exitosamente?')
-    if (!confirm) return
-    await updateSolicitudEstado(sol, 'COMPLETADO', '¡Servicio completado y notificado! ✅')
+  const handleFinalizarConActa = async (
+    sol: Solicitud,
+    params: {
+      receptorNombre: string
+      receptorDocumento: string
+      observacionesEntrega: string
+      firmaDataUrl?: string
+    }
+  ): Promise<ActaCompletionResult> => {
+    const operadorNombre =
+      user?.user_metadata?.full_name || user?.email || 'Operador Logístico'
+    const numeroActa = buildActaNumero(sol.id)
+    const actaData: ActaEntregaData = {
+      numeroActa,
+      solicitudId: sol.id,
+      fechaHoraEntrega: new Date().toLocaleString('es-CO'),
+      solicitanteNombre: sol.solicitante_nombre,
+      solicitanteEmail: sol.solicitante_email,
+      solicitanteCargo: sol.solicitante_cargo,
+      origen: sol.origen,
+      destino: sol.destino,
+      tipoLabel: TIPO_LABELS[sol.tipo] || sol.tipo,
+      insumos: sol.insumos,
+      vehiculoTexto: getVehiculoTexto(sol),
+      operadorNombre,
+      receptorNombre: params.receptorNombre,
+      receptorDocumento: params.receptorDocumento || undefined,
+      observacionesEntrega: params.observacionesEntrega || undefined,
+      firmaDataUrl: params.firmaDataUrl,
+    }
+
+    const resumenActa = `Acta ${numeroActa} · Recibido por: ${params.receptorNombre}${
+      params.receptorDocumento ? ` (${params.receptorDocumento})` : ''
+    }${params.observacionesEntrega ? ` · ${params.observacionesEntrega}` : ''}`
+
+    // 1. Cerrar solicitud en base de datos y local
+    await updateSolicitudEstado(sol, 'COMPLETADO', '', resumenActa)
+    saveLocalActa(actaData)
+
+    // 2. Generar PDF y subir respaldo a Supabase Storage + tabla adjuntos
+    const { blob, base64, filename } = await generateActaPdf(actaData)
+    const html = buildActaHtml(actaData)
+
+    let emailSent = false
+    let emailMessage: string | undefined
+
+    if (isSupabaseConfigured) {
+      const storagePath = `actas/${sol.id}/${Date.now()}-${filename}`
+      const { error: uploadError } = await supabase.storage
+        .from('adjuntos-solicitudes')
+        .upload(storagePath, blob, { contentType: 'application/pdf' })
+
+      if (!uploadError && user?.id) {
+        await supabase.from('adjuntos').insert([{
+          solicitud_id: sol.id,
+          url: storagePath,
+          tipo: 'acta',
+          subido_por: user.id,
+        }])
+      }
+
+      // 3. Intentar envío automático al correo del solicitante vía Edge Function
+      try {
+        const { data: fnData, error: fnError } = await supabase.functions.invoke('enviar-acta-entrega', {
+          body: {
+            acta: actaData,
+            html,
+            pdfBase64: base64,
+            pdfFilename: filename,
+          },
+        })
+
+        if (!fnError && fnData?.sent) {
+          emailSent = true
+          toast.success(`¡Servicio cerrado y Acta enviada a ${sol.solicitante_email}! ✅`)
+        } else {
+          emailMessage = fnData?.message || fnError?.message
+          toast.success('¡Servicio completado y Acta PDF generada! ✅')
+        }
+      } catch {
+        emailMessage = 'No se pudo contactar la función de correo automático.'
+        toast.success('¡Servicio completado y Acta PDF generada! ✅')
+      }
+    } else {
+      emailMessage = 'Modo demostración: puedes descargar el PDF o enviarlo desde tu app de correo.'
+      toast.success('¡Servicio completado y Acta PDF generada! ✅')
+    }
+
+    return {
+      acta: actaData,
+      emailSent,
+      emailMessage,
+    }
   }
 
   const activeServices = asignaciones.filter(a => a.estado !== 'COMPLETADO' && a.estado !== 'CANCELADO')
@@ -136,7 +246,7 @@ export function DriverPage() {
               </div>
               <div>
                 <h1 className="text-xl font-bold">Portal del Operador</h1>
-                <p className="text-xs text-blue-100">Recepción de solicitudes y notificación de estado</p>
+                <p className="text-xs text-blue-100">Recepción, notificación de estado y acta de entrega</p>
               </div>
             </div>
             <div className="text-right">
@@ -316,12 +426,12 @@ export function DriverPage() {
                       {sol.estado === 'EN_CAMINO' && (
                         <button
                           type="button"
-                          onClick={() => handleCerrarServicio(sol)}
+                          onClick={() => setActaTarget(sol)}
                           disabled={isBusy}
                           className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold rounded-xl text-sm shadow-md transition-all cursor-pointer disabled:opacity-50"
                         >
                           <CheckCircle className="w-4 h-4" />
-                          {isBusy ? 'Finalizando...' : 'Notificar: Completado (Cerrar Servicio)'}
+                          Finalizar y Generar Acta de Entrega
                         </button>
                       )}
 
@@ -354,21 +464,42 @@ export function DriverPage() {
               {completedServices.map(c => (
                 <div
                   key={c.id}
-                  className="bg-white p-3.5 rounded-xl border border-gray-200 flex items-center justify-between text-xs text-gray-600"
+                  className="bg-white p-3.5 rounded-xl border border-gray-200 flex items-center justify-between gap-2 text-xs text-gray-600"
                 >
                   <div className="truncate">
                     <span className="font-semibold text-gray-800">{c.origen} → {c.destino}</span>
                     <p className="text-2xs text-gray-400">{TIPO_LABELS[c.tipo]}</p>
                   </div>
-                  <span className="flex items-center gap-1 text-emerald-600 font-semibold flex-shrink-0">
-                    <CheckCircle className="w-3.5 h-3.5" /> Completado
-                  </span>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => downloadActaForSolicitud(c, TIPO_LABELS[c.tipo] || c.tipo)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-2xs font-semibold cursor-pointer"
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                      Acta PDF
+                    </button>
+                    <span className="flex items-center gap-1 text-emerald-600 font-semibold">
+                      <CheckCircle className="w-3.5 h-3.5" /> Completado
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         )}
       </div>
+
+      {actaTarget && (
+        <ActaEntregaModal
+          solicitud={actaTarget}
+          operadorNombre={user?.user_metadata?.full_name || user?.email || 'Operador Logístico'}
+          vehiculoTexto={getVehiculoTexto(actaTarget)}
+          initialNota={getSelectedNota(actaTarget)}
+          onClose={() => setActaTarget(null)}
+          onSubmitActa={(params) => handleFinalizarConActa(actaTarget, params)}
+        />
+      )}
     </AppLayout>
   )
 }
