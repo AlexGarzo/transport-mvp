@@ -201,7 +201,6 @@ export function CoordinationPage() {
                     <th className="py-3 px-4">Tipo / Insumos</th>
                     <th className="py-3 px-4">Ruta (Origen → Destino)</th>
                     <th className="py-3 px-4">Fecha Gestión</th>
-                    <th className="py-3 px-4">Vehículo Asignado</th>
                     <th className="py-3 px-4">Estado / Notificación</th>
                     <th className="py-3 px-4 text-right">Cancelar</th>
                   </tr>
@@ -244,18 +243,6 @@ export function CoordinationPage() {
                       {/* Fecha */}
                       <td className="py-3 px-4 text-gray-600 whitespace-nowrap">
                         {sol.fecha_gestion}
-                      </td>
-
-                      {/* Vehículo */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        {sol.vehiculos ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-800 rounded-md font-medium text-2xs">
-                            <Truck className="w-3 h-3 text-blue-600" />
-                            {sol.vehiculos.tipo.toUpperCase()} ({sol.vehiculos.placa})
-                          </span>
-                        ) : (
-                          <span className="text-gray-400 italic">Sin asignar</span>
-                        )}
                       </td>
 
                       {/* Estado y nota */}
