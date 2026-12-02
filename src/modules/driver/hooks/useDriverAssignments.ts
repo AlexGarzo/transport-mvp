@@ -8,6 +8,7 @@ const DRIVER_VISIBLE_STATES = ['RECIBIDO', 'EN_PROCESO', 'EN_CAMINO', 'COMPLETAD
 export function useDriverAssignments() {
   const [asignaciones, setAsignaciones] = useState<Solicitud[]>([])
   const [loading, setLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const fetchAsignaciones = useCallback(async () => {
     if (!isSupabaseConfigured) {
@@ -16,6 +17,7 @@ export function useDriverAssignments() {
         .filter(s => DRIVER_VISIBLE_STATES.includes(s.estado))
         .sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5))
       setAsignaciones(filtered)
+      setErrorMessage(null)
       setLoading(false)
       return
     }
@@ -29,16 +31,21 @@ export function useDriverAssignments() {
         .order('created_at', { ascending: false })
 
       if (error) {
-        const local = LocalStore.getSolicitudes()
-        const filtered = local.filter(s => DRIVER_VISIBLE_STATES.includes(s.estado))
-        setAsignaciones(filtered)
+        console.error('Error cargando solicitudes de operador:', error)
+        setErrorMessage(error.message || 'No se pudieron consultar las solicitudes en Supabase.')
+        setAsignaciones([])
       } else {
+        setErrorMessage(null)
         setAsignaciones((data ?? []) as unknown as Solicitud[])
       }
-    } catch {
-      const local = LocalStore.getSolicitudes()
-      const filtered = local.filter(s => DRIVER_VISIBLE_STATES.includes(s.estado))
-      setAsignaciones(filtered)
+    } catch (err) {
+      console.error('Error de red cargando solicitudes de operador:', err)
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo conectar con Supabase para cargar las solicitudes.'
+      )
+      setAsignaciones([])
     } finally {
       setLoading(false)
     }
@@ -69,5 +76,5 @@ export function useDriverAssignments() {
     }
   }, [fetchAsignaciones])
 
-  return { asignaciones, loading, refetch: fetchAsignaciones }
+  return { asignaciones, loading, errorMessage, refetch: fetchAsignaciones }
 }

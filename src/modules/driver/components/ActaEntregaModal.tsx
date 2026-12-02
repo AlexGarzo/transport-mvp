@@ -113,6 +113,8 @@ export function ActaEntregaModal({
         firmaDataUrl,
       })
       setCompletedResult(result)
+    } catch {
+      // El controlador padre ya notifica el error al usuario; mantenemos el modal abierto.
     } finally {
       setSubmitting(false)
     }

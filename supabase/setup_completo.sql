@@ -169,9 +169,10 @@ CREATE POLICY "conductor_update" ON solicitudes
       (auth.jwt() -> 'user_metadata' ->> 'role') = 'conductor'
       AND estado IN ('RECIBIDO', 'EN_PROCESO', 'EN_CAMINO')
     )
+    OR (auth.jwt() -> 'user_metadata' ->> 'role') IN ('admin', 'coordinador')
   )
   WITH CHECK (
-    estado IN ('EN_PROCESO', 'EN_CAMINO', 'COMPLETADO', 'CANCELADO')
+    estado IN ('RECIBIDO', 'EN_PROCESO', 'EN_CAMINO', 'COMPLETADO', 'CANCELADO')
   );
 
 DROP POLICY IF EXISTS "adjuntos_select" ON adjuntos;

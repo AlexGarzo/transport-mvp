@@ -16,6 +16,8 @@ import {
   Calendar,
   Package,
   FileDown,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react'
 import { TIPO_LABELS, getPrioridadColor } from '@/shared/utils/prioridad'
 import type { EstadoSolicitud, Solicitud } from '@/shared/types/domain.types'
@@ -37,9 +39,36 @@ const STATUS_BADGE_MAP: Record<EstadoSolicitud, { label: string; classes: string
   CANCELADO: { label: 'Cancelado', classes: 'bg-red-100 text-red-800 border border-red-200' },
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function isValidUuid(value: string): boolean {
+  return UUID_REGEX.test(value)
+}
+
+function formatStatusUpdateError(err: unknown): string {
+  const errObj = (err && typeof err === 'object' ? err : {}) as {
+    code?: string
+    message?: string
+    details?: string
+    hint?: string
+  }
+  const message = errObj.message || (err instanceof Error ? err.message : '')
+
+  if (errObj.code === '42501' || /row-level security|permission denied|rls/i.test(message)) {
+    return 'Permiso denegado en Supabase (RLS). Ejecuta la migración 012_conductor_reception_rls.sql en Supabase y verifica el rol de tu cuenta.'
+  }
+  if (errObj.code === '22P02' || /invalid input syntax for type uuid/i.test(message)) {
+    return 'Esta solicitud tiene un ID local de ejemplo y no existe en Supabase.'
+  }
+  if (errObj.code === 'PGRST301' || /jwt|token|expired|not authenticated/i.test(message)) {
+    return 'Tu sesión expiró o no es válida. Cierra sesión y vuelve a ingresar.'
+  }
+  return message || 'Verifica tu conexión y las políticas RLS de Supabase.'
+}
+
 export function DriverPage() {
   const { user } = useAuth()
-  const { asignaciones, loading, refetch } = useDriverAssignments()
+  const { asignaciones, loading, errorMessage, refetch } = useDriverAssignments()
   const [processingId, setProcessingId] = useState<string | null>(null)
   const [notasDraft, setNotasDraft] = useState<Record<string, string>>({})
   const [actaTarget, setActaTarget] = useState<Solicitud | null>(null)
@@ -64,9 +93,11 @@ export function DriverPage() {
         updated_at: new Date().toISOString(),
       }
 
-      LocalStore.updateSolicitud(sol.id, updates)
-
       if (isSupabaseConfigured) {
+        if (!isValidUuid(sol.id)) {
+          throw new Error('Esta solicitud tiene un ID local de ejemplo (invalid input syntax for type uuid).')
+        }
+
         const dbUpdates = {
           estado: nuevoEstado,
           conductor_id: user?.id || sol.conductor_id || null,
@@ -74,38 +105,63 @@ export function DriverPage() {
           updated_at: new Date().toISOString(),
         }
 
-        const { error } = await supabase
+        const { data: updatedRows, error } = await supabase
           .from('solicitudes')
           .update(dbUpdates)
           .eq('id', sol.id)
+          .select('id')
 
         if (error) throw error
+        if (!updatedRows || updatedRows.length === 0) {
+          throw new Error(
+            'Permiso denegado en Supabase (RLS) o la solicitud ya no está disponible para actualizar.'
+          )
+        }
 
         if (user?.id) {
           try {
-            await supabase.from('auditoria').insert([{
+            const { error: auditError } = await supabase.from('auditoria').insert([{
               solicitud_id: sol.id,
               usuario_id: user.id,
               estado_anterior: sol.estado,
               estado_nuevo: nuevoEstado,
               nota: nota || null,
             }])
+            if (auditError) {
+              console.warn('No se pudo registrar auditoría:', auditError.message)
+            }
           } catch {
             // No bloquear el flujo si la política de auditoría aún no está aplicada
           }
         }
       }
 
+      LocalStore.updateSolicitud(sol.id, updates)
+
       if (successMessage) {
         toast.success(successMessage)
       }
       refetch()
     } catch (err) {
-      console.error(err)
-      toast.error('No se pudo actualizar el estado de la solicitud')
+      console.error('Error actualizando estado en DriverPage:', err)
+      toast.error('No se pudo actualizar el estado de la solicitud', {
+        description: formatStatusUpdateError(err),
+      })
       throw err
     } finally {
       setProcessingId(null)
+    }
+  }
+
+  const handleEstadoAction = async (
+    sol: Solicitud,
+    nuevoEstado: EstadoSolicitud,
+    successMessage: string
+  ) => {
+    try {
+      await updateSolicitudEstado(sol, nuevoEstado, successMessage)
+    } catch {
+      // El toast de error detallado ya fue mostrado por updateSolicitudEstado.
     }
   }
 
@@ -115,7 +171,7 @@ export function DriverPage() {
       toast.info('Escribe una notificación para actualizar')
       return
     }
-    await updateSolicitudEstado(sol, sol.estado, 'Notificación de estado enviada')
+    await handleEstadoAction(sol, sol.estado, 'Notificación de estado enviada')
   }
 
   const handleFinalizarConActa = async (
@@ -250,6 +306,24 @@ export function DriverPage() {
             <div className="bg-white rounded-2xl p-8 text-center border border-gray-200 text-gray-400">
               Cargando solicitudes...
             </div>
+          ) : errorMessage ? (
+            <div className="bg-red-50 rounded-2xl p-6 border border-red-200 text-red-900 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-bold">No se pudieron cargar las solicitudes desde Supabase</h3>
+                  <p className="text-xs text-red-700 mt-1">{errorMessage}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-red-100 text-red-700 border border-red-300 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Reintentar
+              </button>
+            </div>
           ) : activeServices.length === 0 ? (
             <div className="bg-white rounded-2xl p-8 text-center border border-dashed border-gray-300">
               <CheckCircle className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
@@ -363,7 +437,7 @@ export function DriverPage() {
                       {sol.estado === 'RECIBIDO' && (
                         <button
                           type="button"
-                          onClick={() => updateSolicitudEstado(sol, 'EN_PROCESO', '¡Solicitud recepcionada! Estado notificado: EN PROCESO')}
+                          onClick={() => handleEstadoAction(sol, 'EN_PROCESO', '¡Solicitud recepcionada! Estado notificado: EN PROCESO')}
                           disabled={isBusy}
                           className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl text-sm shadow-md transition-all cursor-pointer disabled:opacity-50"
                         >
@@ -375,7 +449,7 @@ export function DriverPage() {
                       {sol.estado === 'EN_PROCESO' && (
                         <button
                           type="button"
-                          onClick={() => updateSolicitudEstado(sol, 'EN_CAMINO', '¡Estado actualizado y notificado: EN CAMINO 📍!')}
+                          onClick={() => handleEstadoAction(sol, 'EN_CAMINO', '¡Estado actualizado y notificado: EN CAMINO 📍!')}
                           disabled={isBusy}
                           className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold rounded-xl text-sm shadow-md transition-all cursor-pointer disabled:opacity-50"
                         >
