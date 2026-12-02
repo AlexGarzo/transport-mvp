@@ -12,7 +12,7 @@ export interface ActaEntregaData {
   destino: string
   tipoLabel: string
   insumos?: string
-  vehiculoTexto: string
+  vehiculoTexto?: string
   operadorNombre: string
   receptorNombre: string
   receptorDocumento?: string
@@ -202,7 +202,7 @@ export function buildActaMailtoUrl(data: ActaEntregaData): string {
     `• Tipo: ${data.tipoLabel}`,
     `• Ruta: ${data.origen} -> ${data.destino}`,
     `• Insumos: ${data.insumos || 'No especificado'}`,
-    `• Vehículo: ${data.vehiculoTexto}`,
+    ...(data.vehiculoTexto ? [`• Vehículo: ${data.vehiculoTexto}`] : []),
     `• Operador: ${data.operadorNombre}`,
     `• Recibido por: ${data.receptorNombre}${data.receptorDocumento ? ` (${data.receptorDocumento})` : ''}`,
     `• Observaciones: ${data.observacionesEntrega || 'Sin novedades'}`,
@@ -291,7 +291,7 @@ export async function downloadActaForSolicitud(
     insumos: solicitud.insumos,
     vehiculoTexto: solicitud.vehiculos
       ? `${solicitud.vehiculos.tipo.toUpperCase()} (${solicitud.vehiculos.placa})`
-      : 'No especificado',
+      : undefined,
     operadorNombre: 'Operador Logístico',
     receptorNombre: 'Registrado en sistema',
     observacionesEntrega: solicitud.notas_logistica,

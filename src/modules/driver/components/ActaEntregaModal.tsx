@@ -17,7 +17,6 @@ export interface ActaCompletionResult {
 interface ActaEntregaModalProps {
   solicitud: Solicitud
   operadorNombre: string
-  vehiculoTexto: string
   initialNota: string
   onClose: () => void
   onSubmitActa: (params: {
@@ -31,7 +30,6 @@ interface ActaEntregaModalProps {
 export function ActaEntregaModal({
   solicitud,
   operadorNombre,
-  vehiculoTexto,
   initialNota,
   onClose,
   onSubmitActa,
@@ -152,7 +150,7 @@ export function ActaEntregaModal({
               <p><strong>Solicitante:</strong> {solicitud.solicitante_nombre} ({solicitud.solicitante_email})</p>
               <p><strong>Ruta:</strong> {solicitud.origen} → {solicitud.destino}</p>
               <p><strong>Tipo:</strong> {TIPO_LABELS[solicitud.tipo]}</p>
-              <p><strong>Operador / Vehículo:</strong> {operadorNombre} · {vehiculoTexto}</p>
+              <p><strong>Operador:</strong> {operadorNombre}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

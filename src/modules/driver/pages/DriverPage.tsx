@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { AppLayout } from '@/shared/components/AppLayout'
 import { useDriverAssignments } from '../hooks/useDriverAssignments'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
-import { useVehiculos } from '@/shared/hooks/useVehiculos'
 import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 import { toast } from 'sonner'
@@ -16,7 +15,6 @@ import {
   MessageSquare,
   Calendar,
   Package,
-  Truck,
   FileDown,
 } from 'lucide-react'
 import { TIPO_LABELS, getPrioridadColor } from '@/shared/utils/prioridad'
@@ -42,23 +40,12 @@ const STATUS_BADGE_MAP: Record<EstadoSolicitud, { label: string; classes: string
 export function DriverPage() {
   const { user } = useAuth()
   const { asignaciones, loading, refetch } = useDriverAssignments()
-  const { vehiculos } = useVehiculos(false)
   const [processingId, setProcessingId] = useState<string | null>(null)
-  const [vehiculosDraft, setVehiculosDraft] = useState<Record<string, string>>({})
   const [notasDraft, setNotasDraft] = useState<Record<string, string>>({})
   const [actaTarget, setActaTarget] = useState<Solicitud | null>(null)
 
-  const getSelectedVehiculo = (sol: Solicitud) =>
-    vehiculosDraft[sol.id] ?? sol.vehiculo_id ?? ''
-
   const getSelectedNota = (sol: Solicitud) =>
     notasDraft[sol.id] ?? sol.notas_logistica ?? ''
-
-  const getVehiculoTexto = (sol: Solicitud) => {
-    const selectedId = getSelectedVehiculo(sol)
-    const found = vehiculos.find(v => v.id === selectedId) ?? sol.vehiculos
-    return found ? `${found.tipo.toUpperCase()} (${found.placa})` : 'Sin vehículo asignado'
-  }
 
   const updateSolicitudEstado = async (
     sol: Solicitud,
@@ -68,12 +55,10 @@ export function DriverPage() {
   ) => {
     setProcessingId(sol.id)
     try {
-      const vehiculoId = getSelectedVehiculo(sol)
       const nota = (overrideNota ?? getSelectedNota(sol)).trim()
 
       const updates: Partial<Solicitud> = {
         estado: nuevoEstado,
-        vehiculo_id: vehiculoId || undefined,
         conductor_id: user?.id || sol.conductor_id,
         notas_logistica: nota || undefined,
         updated_at: new Date().toISOString(),
@@ -84,7 +69,6 @@ export function DriverPage() {
       if (isSupabaseConfigured) {
         const dbUpdates = {
           estado: nuevoEstado,
-          vehiculo_id: vehiculoId || null,
           conductor_id: user?.id || sol.conductor_id || null,
           notas_logistica: nota || null,
           updated_at: new Date().toISOString(),
@@ -127,9 +111,8 @@ export function DriverPage() {
 
   const handleNotificarNovedad = async (sol: Solicitud) => {
     const nota = getSelectedNota(sol).trim()
-    const vehiculoId = getSelectedVehiculo(sol)
-    if (!nota && vehiculoId === (sol.vehiculo_id ?? '')) {
-      toast.info('Escribe una notificación o selecciona un vehículo para actualizar')
+    if (!nota) {
+      toast.info('Escribe una notificación para actualizar')
       return
     }
     await updateSolicitudEstado(sol, sol.estado, 'Notificación de estado enviada')
@@ -158,7 +141,6 @@ export function DriverPage() {
       destino: sol.destino,
       tipoLabel: TIPO_LABELS[sol.tipo] || sol.tipo,
       insumos: sol.insumos,
-      vehiculoTexto: getVehiculoTexto(sol),
       operadorNombre,
       receptorNombre: params.receptorNombre,
       receptorDocumento: params.receptorDocumento || undefined,
@@ -361,40 +343,19 @@ export function DriverPage() {
                       </div>
                     )}
 
-                    {/* Controles de Recepción, Vehículo y Notificación */}
-                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3 text-xs">
-                      <div>
-                        <label className="font-semibold text-gray-700 mb-1 flex items-center gap-1.5">
-                          <Truck className="w-3.5 h-3.5 text-blue-600" />
-                          Vehículo utilizado (opcional)
-                        </label>
-                        <select
-                          value={getSelectedVehiculo(sol)}
-                          onChange={(e) => setVehiculosDraft(prev => ({ ...prev, [sol.id]: e.target.value }))}
-                          className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs"
-                        >
-                          <option value="">Sin vehículo asignado...</option>
-                          {vehiculos.map(v => (
-                            <option key={v.id} value={v.id}>
-                              {v.tipo.toUpperCase()} - Placa: {v.placa}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="font-semibold text-gray-700 mb-1 flex items-center gap-1.5">
-                          <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
-                          Notificación / Novedad del estado
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Ej: Solicitud recibida, recogiendo en portería, novedad en ruta..."
-                          value={getSelectedNota(sol)}
-                          onChange={(e) => setNotasDraft(prev => ({ ...prev, [sol.id]: e.target.value }))}
-                          className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs"
-                        />
-                      </div>
+                    {/* Control de Notificación */}
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                      <label className="font-semibold text-gray-700 mb-1 flex items-center gap-1.5">
+                        <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
+                        Notificación / Novedad del estado
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej: Solicitud recibida, recogiendo en portería, novedad en ruta..."
+                        value={getSelectedNota(sol)}
+                        onChange={(e) => setNotasDraft(prev => ({ ...prev, [sol.id]: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs"
+                      />
                     </div>
 
                     {/* Botones de Recepción y Cambio de Estado */}
@@ -443,7 +404,7 @@ export function DriverPage() {
                           className="w-full flex items-center justify-center gap-2 py-2 px-4 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold rounded-xl text-xs transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          Actualizar Notificación / Vehículo
+                          Actualizar Notificación
                         </button>
                       )}
                     </div>
@@ -494,7 +455,6 @@ export function DriverPage() {
         <ActaEntregaModal
           solicitud={actaTarget}
           operadorNombre={user?.user_metadata?.full_name || user?.email || 'Operador Logístico'}
-          vehiculoTexto={getVehiculoTexto(actaTarget)}
           initialNota={getSelectedNota(actaTarget)}
           onClose={() => setActaTarget(null)}
           onSubmitActa={(params) => handleFinalizarConActa(actaTarget, params)}
