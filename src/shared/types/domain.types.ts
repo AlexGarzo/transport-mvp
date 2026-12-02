@@ -13,7 +13,6 @@ export type EstadoSolicitud =
 
 export type TipoSolicitud =
   | 'TRANSPORTE_GENERAL'
-  | 'MOVILIZACION_PERSONAL'
   | 'CARGA_BIOLOGICA'
   | 'DEVOLUCION_ACTIVOS'
 
@@ -52,12 +51,6 @@ export interface Solicitud {
   destino: string
   fecha_gestion: string
   observaciones_solicitante?: string
-
-  // Módulo: Pasajeros
-  pasajero_nombre?: string
-  pasajero_celular?: string
-  pasajero_motivo?: string
-  pasajero_centro_costos?: string
 
   // Módulo: Cadena de frío
   hora_en_sede?: string

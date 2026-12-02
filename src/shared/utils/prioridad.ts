@@ -20,7 +20,6 @@ export function calcularPrioridadSugerida({ tipo, fecha_gestion }: PrioridadInpu
   // Puntaje base por tipo (1 = más urgente, 5 = menor urgencia)
   const baseScore: Record<TipoSolicitud, number> = {
     CARGA_BIOLOGICA: 1,
-    MOVILIZACION_PERSONAL: 2,
     DEVOLUCION_ACTIVOS: 3,
     TRANSPORTE_GENERAL: 4,
   }
@@ -45,7 +44,6 @@ export function getPrioridadColor(prioridad: number): string {
 /** Etiquetas legibles para el tipo de solicitud. */
 export const TIPO_LABELS: Record<TipoSolicitud, string> = {
   TRANSPORTE_GENERAL: '📦 Transporte General',
-  MOVILIZACION_PERSONAL: '👥 Movilización de Personal',
   CARGA_BIOLOGICA: '🧊 Carga Biológica / Vacunación',
   DEVOLUCION_ACTIVOS: '🔄 Activos',
 }

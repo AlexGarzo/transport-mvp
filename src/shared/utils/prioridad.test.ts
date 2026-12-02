@@ -19,13 +19,13 @@ describe('calcularPrioridadSugerida (escala 1 a 5)', () => {
     expect(p).toBe(5)
   })
 
-  it('Movilización de personal para hoy → prioridad ≤ 2', () => {
-    const p = calcularPrioridadSugerida({ tipo: 'MOVILIZACION_PERSONAL', fecha_gestion: hoy })
-    expect(p).toBeLessThanOrEqual(2)
+  it('Devolución de activos para hoy → prioridad ≤ 3', () => {
+    const p = calcularPrioridadSugerida({ tipo: 'DEVOLUCION_ACTIVOS', fecha_gestion: hoy })
+    expect(p).toBeLessThanOrEqual(3)
   })
 
   it('La prioridad siempre está entre 1 y 5', () => {
-    const tipos = ['TRANSPORTE_GENERAL', 'MOVILIZACION_PERSONAL', 'CARGA_BIOLOGICA', 'DEVOLUCION_ACTIVOS'] as const
+    const tipos = ['TRANSPORTE_GENERAL', 'CARGA_BIOLOGICA', 'DEVOLUCION_ACTIVOS'] as const
     const fechas = [hoy, manana, en10dias]
     for (const tipo of tipos) {
       for (const fecha of fechas) {

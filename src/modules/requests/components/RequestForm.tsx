@@ -9,7 +9,6 @@ import {
   Package, 
   UserCheck, 
   Thermometer, 
-  Users, 
   FileText,
   Send,
   Loader2,
@@ -82,11 +81,6 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
         destino: values.destino,
         fecha_gestion: values.fecha_gestion,
         observaciones_solicitante: values.observaciones_solicitante,
-        // Pasajeros
-        pasajero_nombre: values.pasajero_nombre,
-        pasajero_celular: values.pasajero_celular,
-        pasajero_motivo: values.pasajero_motivo,
-        pasajero_centro_costos: values.pasajero_centro_costos,
         // Cadena de frío
         hora_en_sede: values.hora_en_sede,
         hora_en_cava: values.hora_en_cava,
@@ -171,10 +165,9 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
         <label className="block text-sm font-medium text-gray-700 mb-2">
           Tipo de Requerimiento *
         </label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
             { id: 'TRANSPORTE_GENERAL', label: 'Transporte General', desc: 'Materiales, insumos, equipos o mensajería', icon: Package },
-            { id: 'MOVILIZACION_PERSONAL', label: 'Personal / Pasajeros', desc: 'Traslado institucional de colaboradores', icon: Users },
             { id: 'CARGA_BIOLOGICA', label: 'Carga Biológica', desc: 'Vacunación y cadena de frío estricta', icon: Thermometer },
             { id: 'DEVOLUCION_ACTIVOS', label: 'Activos', desc: 'Equipos o bienes por ingreso o retiro de personal', icon: FileText },
           ].map(({ id, label, desc, icon: Icon }) => (
@@ -262,59 +255,8 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
       </div>
 
       {/* 4. MÓDULOS CONDICIONALES DINÁMICOS */}
-      
-      {/* 4A. Módulo Condicional: Movilización de Personal */}
-      {selectedTipo === 'MOVILIZACION_PERSONAL' && (
-        <div className="p-5 bg-amber-50/60 rounded-xl border border-amber-200 space-y-4 animate-in fade-in duration-300">
-          <div className="flex items-center gap-2 text-amber-800 font-semibold text-sm">
-            <Users className="w-4 h-4" />
-            <span>Datos del Pasajero / Movilización de Personal</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Nombre Completo *</label>
-              <input
-                type="text"
-                placeholder="Nombre del pasajero"
-                {...register('pasajero_nombre')}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm"
-              />
-              {errors.pasajero_nombre && <p className="text-xs text-red-500 mt-1">{errors.pasajero_nombre.message}</p>}
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Celular / Contacto *</label>
-              <input
-                type="tel"
-                placeholder="300 123 4567"
-                {...register('pasajero_celular')}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm"
-              />
-              {errors.pasajero_celular && <p className="text-xs text-red-500 mt-1">{errors.pasajero_celular.message}</p>}
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Motivo del Viaje *</label>
-              <input
-                type="text"
-                placeholder="Reunión directiva, auditoría..."
-                {...register('pasajero_motivo')}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm"
-              />
-              {errors.pasajero_motivo && <p className="text-xs text-red-500 mt-1">{errors.pasajero_motivo.message}</p>}
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Centro de Costos</label>
-              <input
-                type="text"
-                placeholder="CC-1020"
-                {...register('pasajero_centro_costos')}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm"
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* 4B. Módulo Condicional: Carga Biológica / Cadena de Frío */}
+      {/* 4A. Módulo Condicional: Carga Biológica / Cadena de Frío */}
       {selectedTipo === 'CARGA_BIOLOGICA' && (
         <div className="p-5 bg-sky-50/60 rounded-xl border border-sky-200 space-y-4 animate-in fade-in duration-300">
           <div className="flex items-center gap-2 text-sky-800 font-semibold text-sm">

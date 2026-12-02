@@ -9,8 +9,6 @@ import {
   MapPin, 
   CheckCircle, 
   Navigation, 
-  Phone, 
-  User, 
   Thermometer
 } from 'lucide-react'
 import { TIPO_LABELS, getPrioridadColor } from '@/shared/utils/prioridad'
@@ -153,26 +151,6 @@ export function DriverPage() {
                       </div>
                     </div>
                   </div>
-
-                  {/* Datos del Pasajero si aplica */}
-                  {sol.tipo === 'MOVILIZACION_PERSONAL' && (
-                    <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs space-y-1.5">
-                      <p className="font-bold text-amber-900 flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5" /> Pasajero: {sol.pasajero_nombre}
-                      </p>
-                      {sol.pasajero_celular && (
-                        <a
-                          href={`tel:${sol.pasajero_celular}`}
-                          className="inline-flex items-center gap-1.5 text-blue-600 font-semibold hover:underline"
-                        >
-                          <Phone className="w-3.5 h-3.5" /> Llamar: {sol.pasajero_celular}
-                        </a>
-                      )}
-                      {sol.pasajero_motivo && (
-                        <p className="text-gray-600"><strong>Motivo:</strong> {sol.pasajero_motivo}</p>
-                      )}
-                    </div>
-                  )}
 
                   {/* Control de Frío si aplica */}
                   {sol.tipo === 'CARGA_BIOLOGICA' && (

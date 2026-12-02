@@ -215,18 +215,6 @@ export function RequestsPage() {
                 </div>
 
                 {/* Detalles Condicionales si aplican */}
-                {selectedTicket.tipo === 'MOVILIZACION_PERSONAL' && (
-                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-100 text-xs space-y-1">
-                    <p className="font-semibold text-amber-900">Datos del Pasajero:</p>
-                    <p><strong>Nombre:</strong> {selectedTicket.pasajero_nombre}</p>
-                    <p><strong>Celular:</strong> {selectedTicket.pasajero_celular}</p>
-                    <p><strong>Motivo:</strong> {selectedTicket.pasajero_motivo}</p>
-                    {selectedTicket.pasajero_centro_costos && (
-                      <p><strong>Centro de Costos:</strong> {selectedTicket.pasajero_centro_costos}</p>
-                    )}
-                  </div>
-                )}
-
                 {selectedTicket.tipo === 'CARGA_BIOLOGICA' && (
                   <div className="p-3 bg-sky-50 rounded-xl border border-sky-100 text-xs space-y-1">
                     <p className="font-semibold text-sky-900">Cadena de Frío:</p>
