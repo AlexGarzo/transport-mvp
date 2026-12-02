@@ -85,8 +85,8 @@ CREATE TABLE IF NOT EXISTS solicitudes (
   vehiculo_id UUID REFERENCES vehiculos(id),
   conductor_id UUID REFERENCES auth.users(id),
   estado estado_solicitud DEFAULT 'RECIBIDO',
-  prioridad_sugerida INT CHECK (prioridad_sugerida BETWEEN 1 AND 10),
-  prioridad_manual INT CHECK (prioridad_manual BETWEEN 1 AND 10),
+  prioridad_sugerida INT CHECK (prioridad_sugerida BETWEEN 1 AND 5),
+  prioridad_manual INT CHECK (prioridad_manual BETWEEN 1 AND 5),
   notas_logistica TEXT,
 
   -- Auditoría

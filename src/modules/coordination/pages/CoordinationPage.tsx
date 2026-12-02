@@ -41,7 +41,7 @@ export function CoordinationPage() {
       pendientes: solicitudes.filter(s => s.estado === 'RECIBIDO').length,
       enProceso: solicitudes.filter(s => s.estado === 'EN_PROCESO' || s.estado === 'EN_CAMINO').length,
       completadas: solicitudes.filter(s => s.estado === 'COMPLETADO').length,
-      criticas: solicitudes.filter(s => (s.prioridad_manual ?? 10) <= 3 && s.estado !== 'COMPLETADO').length
+      criticas: solicitudes.filter(s => (s.prioridad_manual ?? 5) <= 2 && s.estado !== 'COMPLETADO').length
     }
   }, [solicitudes])
 
@@ -65,7 +65,8 @@ export function CoordinationPage() {
   const openAssignModal = (sol: Solicitud) => {
     setActiveSolicitud(sol)
     setVehiculoId(sol.vehiculo_id || '')
-    setPrioridadManual(sol.prioridad_manual || sol.prioridad_sugerida || 5)
+    const rawPrioridad = sol.prioridad_manual || sol.prioridad_sugerida || 5
+    setPrioridadManual(Math.min(5, Math.max(1, rawPrioridad)))
     setNotasLogistica(sol.notas_logistica || '')
   }
 
@@ -168,7 +169,7 @@ export function CoordinationPage() {
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs text-gray-500 font-medium">Prioridad Alta (1-3)</p>
+              <p className="text-xs text-gray-500 font-medium">Prioridad Alta (1-2)</p>
               <h4 className="text-xl font-bold text-red-600">{metrics.criticas}</h4>
             </div>
           </div>
@@ -358,7 +359,7 @@ export function CoordinationPage() {
                 <p><strong>Solicitante:</strong> {activeSolicitud.solicitante_nombre}</p>
                 <p><strong>Ruta:</strong> {activeSolicitud.origen} → {activeSolicitud.destino}</p>
                 <p><strong>Fecha Programada:</strong> {activeSolicitud.fecha_gestion}</p>
-                <p><strong>Prioridad Calculada por Sistema:</strong> {activeSolicitud.prioridad_sugerida ?? 5}/10</p>
+                <p><strong>Prioridad Calculada por Sistema:</strong> {Math.min(5, activeSolicitud.prioridad_sugerida ?? 5)}/5</p>
               </div>
 
               {/* Formulario de Asignación */}
@@ -385,13 +386,13 @@ export function CoordinationPage() {
                 {/* 2. Ajuste manual de prioridad */}
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">
-                    Nivel de Prioridad Operativa (1: Máxima Urgencia, 10: Baja)
+                    Nivel de Prioridad Operativa (1: Máxima Urgencia, 5: Baja)
                   </label>
                   <div className="flex items-center gap-3">
                     <input
                       type="range"
                       min="1"
-                      max="10"
+                      max="5"
                       value={prioridadManual}
                       onChange={(e) => setPrioridadManual(Number(e.target.value))}
                       className="flex-1"

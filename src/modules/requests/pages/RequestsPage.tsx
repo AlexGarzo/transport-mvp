@@ -208,7 +208,9 @@ export function RequestsPage() {
                   </div>
                   <div>
                     <span className="text-xs text-gray-400 uppercase font-semibold">Prioridad Asignada</span>
-                    <p className="font-bold text-blue-600">{selectedTicket.prioridad_manual ?? 'Pendiente'}/10</p>
+                    <p className="font-bold text-blue-600">
+                      {selectedTicket.prioridad_manual ? `${selectedTicket.prioridad_manual}/5` : 'Pendiente'}
+                    </p>
                   </div>
                 </div>
 

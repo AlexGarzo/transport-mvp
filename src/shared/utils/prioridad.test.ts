@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { calcularPrioridadSugerida } from './prioridad'
 
-describe('calcularPrioridadSugerida', () => {
+describe('calcularPrioridadSugerida (escala 1 a 5)', () => {
   const hoy = new Date().toISOString().split('T')[0]
   const manana = new Date(Date.now() + 86400000).toISOString().split('T')[0]
   const en10dias = new Date(Date.now() + 10 * 86400000).toISOString().split('T')[0]
@@ -14,11 +14,9 @@ describe('calcularPrioridadSugerida', () => {
     expect(calcularPrioridadSugerida({ tipo: 'CARGA_BIOLOGICA', fecha_gestion: manana })).toBe(1)
   })
 
-  it('Transporte general en 10 días → prioridad alta pero no máxima', () => {
+  it('Transporte general en 10 días → prioridad baja (5)', () => {
     const p = calcularPrioridadSugerida({ tipo: 'TRANSPORTE_GENERAL', fecha_gestion: en10dias })
-    expect(p).toBeGreaterThanOrEqual(1)
-    expect(p).toBeLessThanOrEqual(10)
-    expect(p).toBeGreaterThan(1)
+    expect(p).toBe(5)
   })
 
   it('Movilización de personal para hoy → prioridad ≤ 2', () => {
@@ -26,14 +24,14 @@ describe('calcularPrioridadSugerida', () => {
     expect(p).toBeLessThanOrEqual(2)
   })
 
-  it('La prioridad siempre está entre 1 y 10', () => {
+  it('La prioridad siempre está entre 1 y 5', () => {
     const tipos = ['TRANSPORTE_GENERAL', 'MOVILIZACION_PERSONAL', 'CARGA_BIOLOGICA', 'DEVOLUCION_ACTIVOS'] as const
     const fechas = [hoy, manana, en10dias]
     for (const tipo of tipos) {
       for (const fecha of fechas) {
         const p = calcularPrioridadSugerida({ tipo, fecha_gestion: fecha })
         expect(p).toBeGreaterThanOrEqual(1)
-        expect(p).toBeLessThanOrEqual(10)
+        expect(p).toBeLessThanOrEqual(5)
       }
     }
   })
