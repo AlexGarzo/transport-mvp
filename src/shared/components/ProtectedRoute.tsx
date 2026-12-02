@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import type { UserRole } from '@/shared/types/domain.types'
-import { Truck, ShieldAlert } from 'lucide-react'
+import { Truck, ShieldAlert, ArrowLeft, LogOut } from 'lucide-react'
 
 interface ProtectedRouteProps {
   roles?: UserRole[]
@@ -10,11 +10,11 @@ interface ProtectedRouteProps {
 /**
  * Componente guardián de rutas.
  * - Si no está autenticado → redirige a /login
- * - Si está autenticado pero sin el rol requerido → muestra pantalla informativa con opciones de cambio de rol
+ * - Si está autenticado pero sin el rol requerido → muestra pantalla informativa de acceso restringido
  * - Si tiene el rol correcto → renderiza la ruta hijo (<Outlet />)
  */
 export function ProtectedRoute({ roles }: ProtectedRouteProps) {
-  const { isAuthenticated, role, loading, setRoleAsDemo } = useAuth()
+  const { isAuthenticated, role, loading, signOut } = useAuth()
   const navigate = useNavigate()
 
   // Pantalla de carga durante la verificación de sesión
@@ -36,6 +36,7 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
 
   // Sin el rol requerido
   if (roles && role && !roles.includes(role)) {
+    const defaultRoute = role === 'conductor' ? '/conductor' : '/solicitudes'
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <div className="text-center space-y-5 max-w-md w-full bg-white p-8 rounded-2xl border border-gray-200 shadow-xl">
@@ -43,9 +44,9 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
             <ShieldAlert className="w-8 h-8" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Restricción de Rol</h2>
+            <h2 className="text-xl font-bold text-gray-900">Acceso Restringido</h2>
             <p className="text-xs text-gray-500 mt-1">
-              Tu sesión actual está en rol <strong className="text-gray-800 capitalize font-semibold">{role}</strong>, pero esta sección requiere:
+              Tu cuenta tiene el rol <strong className="text-gray-800 capitalize font-semibold">{role}</strong>, pero esta sección requiere:
             </p>
             <div className="flex flex-wrap justify-center gap-1.5 mt-2">
               {roles.map(r => (
@@ -56,37 +57,23 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
             </div>
           </div>
 
-          <div className="pt-2 border-t border-gray-100 space-y-2">
-            <p className="text-xs text-gray-400">Puedes cambiar a un rol autorizado para continuar la prueba:</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button
-                onClick={() => {
-                  setRoleAsDemo('solicitante')
-                  navigate('/solicitudes')
-                }}
-                className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition-colors"
-              >
-                Solicitante
-              </button>
-              <button
-                onClick={() => {
-                  setRoleAsDemo('coordinador')
-                  navigate('/coordinacion')
-                }}
-                className="px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold transition-colors"
-              >
-                Coordinador
-              </button>
-              <button
-                onClick={() => {
-                  setRoleAsDemo('conductor')
-                  navigate('/conductor')
-                }}
-                className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold transition-colors"
-              >
-                Operador
-              </button>
-            </div>
+          <div className="pt-2 border-t border-gray-100 flex flex-col sm:flex-row gap-2 justify-center">
+            <button
+              type="button"
+              onClick={() => navigate(defaultRoute)}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Ir a mi módulo
+            </button>
+            <button
+              type="button"
+              onClick={signOut}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Cerrar sesión
+            </button>
           </div>
         </div>
       </div>

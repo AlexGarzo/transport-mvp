@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Truck, LogIn, UserCheck, Mail, Lock, User, Briefcase, Loader2 } from 'lucide-react'
+import { Truck, LogIn, Mail, Lock, User, Briefcase, Loader2 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { isSupabaseConfigured } from '@/shared/lib/supabase'
-import type { UserRole } from '@/shared/types/domain.types'
 
 export function LoginPage() {
-  const { signInWithGoogle, signInWithEmail, signUpWithEmail, setRoleAsDemo, loading } = useAuth()
+  const { signInWithGoogle, signInWithEmail, signUpWithEmail, loading } = useAuth()
   const navigate = useNavigate()
 
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -16,13 +15,6 @@ export function LoginPage() {
   const [fullName, setFullName] = useState('')
   const [cargo, setCargo] = useState('')
   const [submitting, setSubmitting] = useState(false)
-
-  const handleDemoLogin = (role: UserRole) => {
-    setRoleAsDemo(role)
-    if (role === 'solicitante') navigate('/solicitudes')
-    else if (role === 'coordinador' || role === 'admin') navigate('/coordinacion')
-    else if (role === 'conductor') navigate('/conductor')
-  }
 
   const handleEmailSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -101,7 +93,7 @@ export function LoginPage() {
 
           {!isSupabaseConfigured && (
             <p className="text-2xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-              Modo demostración activo: conecta Supabase en las variables de entorno para usar tu correo personal.
+              Supabase no está configurado en las variables de entorno. Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.
             </p>
           )}
 
@@ -200,42 +192,8 @@ export function LoginPage() {
           </button>
         </div>
 
-        {/* Acceso Rápido / Demostración */}
-        <div className="pt-3 border-t border-gray-100 space-y-2.5">
-          <p className="text-center text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center justify-center gap-1.5">
-            <UserCheck className="w-4 h-4 text-blue-600" />
-            Acceso Rápido de Prueba (Demo)
-          </p>
-          <div className="grid grid-cols-1 gap-2">
-            <button
-              type="button"
-              onClick={() => handleDemoLogin('solicitante')}
-              className="w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-semibold text-left flex items-center justify-between transition-colors border border-blue-200 cursor-pointer"
-            >
-              <span>👤 Entrar como Solicitante</span>
-              <span className="text-2xs text-blue-500 font-normal">Crear tickets</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoLogin('coordinador')}
-              className="w-full py-2 px-3 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl text-xs font-semibold text-left flex items-center justify-between transition-colors border border-purple-200 cursor-pointer"
-            >
-              <span>🖥️ Entrar como Coordinador</span>
-              <span className="text-2xs text-purple-500 font-normal">Despacho & flota</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoLogin('conductor')}
-              className="w-full py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl text-xs font-semibold text-left flex items-center justify-between transition-colors border border-amber-200 cursor-pointer"
-            >
-              <span>🚗 Entrar como Operador</span>
-              <span className="text-2xs text-amber-600 font-normal">En campo</span>
-            </button>
-          </div>
-        </div>
-
         {/* Pie */}
-        <div className="flex items-center justify-center gap-2 text-2xs text-gray-400">
+        <div className="flex items-center justify-center gap-2 text-2xs text-gray-400 pt-1">
           <LogIn className="w-3 h-3" />
           <span>Sistema protegido con permisos RBAC</span>
         </div>

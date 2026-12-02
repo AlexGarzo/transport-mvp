@@ -14,128 +14,66 @@ interface AuthContextType {
   role: UserRole | null
   loading: boolean
   isAuthenticated: boolean
-  isDemoSession: boolean
   signInWithGoogle: () => Promise<void>
   signInWithEmail: (email: string, password: string) => Promise<EmailAuthResult>
   signUpWithEmail: (email: string, password: string, fullName: string, cargo?: string) => Promise<EmailAuthResult>
-  setRoleAsDemo: (role: UserRole) => void
   signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
-const DEMO_USERS: Record<UserRole, { id: string; email: string; name: string; cargo: string }> = {
-  solicitante: {
-    id: 'demo-solicitante-01',
-    email: 'andrea.moreno@organizacion.com',
-    name: 'Dra. Andrea Moreno',
-    cargo: 'Jefe de Farmacia',
-  },
-  coordinador: {
-    id: 'demo-coordinador-01',
-    email: 'coordinacion.logistica@organizacion.com',
-    name: 'Ing. Carlos Mendoza',
-    cargo: 'Coordinador de Logística y Despacho',
-  },
-  conductor: {
-    id: 'demo-conductor-01',
-    email: 'carlos.ruiz@organizacion.com',
-    name: 'Carlos Ruiz',
-    cargo: 'Operador Asignado - Móvil 01',
-  },
-  admin: {
-    id: 'demo-admin-01',
-    email: 'admin.transporte@organizacion.com',
-    name: 'Administrador del Sistema',
-    cargo: 'Director de Operaciones',
-  },
-}
-
-function buildDemoUser(role: UserRole): User {
-  const demo = DEMO_USERS[role]
-  return {
-    id: demo.id,
-    email: demo.email,
-    user_metadata: {
-      full_name: demo.name,
-      cargo: demo.cargo,
-      role,
-    },
-  } as unknown as User
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [role, setRole] = useState<UserRole | null>(null)
   const [loading, setLoading] = useState(true)
-  const [isDemoSession, setIsDemoSession] = useState(false)
-
-  const applyDemoSession = useCallback((newRole: UserRole) => {
-    localStorage.setItem('demo_active_role', newRole)
-    setUser(buildDemoUser(newRole))
-    setRole(newRole)
-    setIsDemoSession(true)
-    setLoading(false)
-  }, [])
 
   const applyRealSession = useCallback((supaUser: User) => {
-    localStorage.removeItem('demo_active_role')
     const supaRole = (supaUser.user_metadata?.role as UserRole) ?? 'solicitante'
     setUser(supaUser)
     setRole(supaRole)
-    setIsDemoSession(false)
     setLoading(false)
   }, [])
 
   useEffect(() => {
     let active = true
-    const savedDemoRole = localStorage.getItem('demo_active_role') as UserRole | null
+    localStorage.removeItem('demo_active_role')
 
-    // Si Supabase no está configurado, operar en modo demostración
     if (!isSupabaseConfigured) {
-      const fallbackRole = savedDemoRole && DEMO_USERS[savedDemoRole] ? savedDemoRole : 'solicitante'
       Promise.resolve().then(() => {
-        if (active) applyDemoSession(fallbackRole)
+        if (active) {
+          setUser(null)
+          setRole(null)
+          setLoading(false)
+        }
       })
       return () => {
         active = false
       }
     }
 
-    // Con Supabase configurado, priorizar la sesión real y escuchar cambios de auth
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return
       if (session?.user) {
         applyRealSession(session.user)
-      } else if (savedDemoRole && DEMO_USERS[savedDemoRole]) {
-        applyDemoSession(savedDemoRole)
       } else {
         setUser(null)
         setRole(null)
-        setIsDemoSession(false)
         setLoading(false)
       }
     }).catch(() => {
       if (!active) return
-      if (savedDemoRole && DEMO_USERS[savedDemoRole]) {
-        applyDemoSession(savedDemoRole)
-      } else {
-        setUser(null)
-        setRole(null)
-        setIsDemoSession(false)
-        setLoading(false)
-      }
+      setUser(null)
+      setRole(null)
+      setLoading(false)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return
       if (session?.user) {
         applyRealSession(session.user)
-      } else if (event === 'SIGNED_OUT') {
-        localStorage.removeItem('demo_active_role')
+      } else {
         setUser(null)
         setRole(null)
-        setIsDemoSession(false)
         setLoading(false)
       }
     })
@@ -144,14 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false
       subscription.unsubscribe()
     }
-  }, [applyDemoSession, applyRealSession])
+  }, [applyRealSession])
 
   const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured) {
-      toast.info('Modo demostración activo. Configura Supabase o usa los botones de prueba.')
+      toast.error('Supabase no está configurado en las variables de entorno.')
       return
     }
-    localStorage.removeItem('demo_active_role')
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -165,10 +102,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithEmail = useCallback(async (email: string, password: string): Promise<EmailAuthResult> => {
     if (!isSupabaseConfigured) {
-      toast.info('Modo demostración activo. Conecta Supabase en .env.local / Netlify para iniciar con tu correo.')
-      return { error: 'Supabase no está configurado todavía.' }
+      return { error: 'Supabase no está configurado en las variables de entorno.' }
     }
-    localStorage.removeItem('demo_active_role')
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) {
       return { error: error.message }
@@ -186,10 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     cargo?: string
   ): Promise<EmailAuthResult> => {
     if (!isSupabaseConfigured) {
-      toast.info('Modo demostración activo. Conecta Supabase en .env.local / Netlify para registrar tu correo.')
-      return { error: 'Supabase no está configurado todavía.' }
+      return { error: 'Supabase no está configurado en las variables de entorno.' }
     }
-    localStorage.removeItem('demo_active_role')
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -223,7 +156,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUser(null)
     setRole(null)
-    setIsDemoSession(false)
     setLoading(false)
     window.location.href = '/login'
   }, [])
@@ -233,23 +165,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     role,
     loading,
     isAuthenticated: !!user,
-    isDemoSession,
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
-    setRoleAsDemo: applyDemoSession,
     signOut,
-  }), [
-    user,
-    role,
-    loading,
-    isDemoSession,
-    signInWithGoogle,
-    signInWithEmail,
-    signUpWithEmail,
-    applyDemoSession,
-    signOut,
-  ])
+  }), [user, role, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, signOut])
 
   return (
     <AuthContext.Provider value={value}>

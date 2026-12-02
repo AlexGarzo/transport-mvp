@@ -8,8 +8,7 @@ export function useMisSolicitudes() {
   const [loading, setLoading] = useState(true)
 
   const loadSolicitudes = useCallback(async () => {
-    const isDemo = !isSupabaseConfigured || Boolean(localStorage.getItem('demo_active_role'))
-    if (isDemo) {
+    if (!isSupabaseConfigured) {
       setSolicitudes(LocalStore.getSolicitudes())
       setLoading(false)
       return

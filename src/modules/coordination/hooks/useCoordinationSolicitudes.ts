@@ -8,8 +8,7 @@ export function useCoordinationSolicitudes() {
   const [loading, setLoading] = useState(true)
 
   const fetchSolicitudes = useCallback(async () => {
-    const isDemo = !isSupabaseConfigured || Boolean(localStorage.getItem('demo_active_role'))
-    if (isDemo) {
+    if (!isSupabaseConfigured) {
       const local = LocalStore.getSolicitudes()
       setSolicitudes(local.sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)))
       setLoading(false)

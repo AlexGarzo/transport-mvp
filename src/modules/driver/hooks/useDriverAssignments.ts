@@ -8,8 +8,7 @@ export function useDriverAssignments() {
   const [loading, setLoading] = useState(true)
 
   const fetchAsignaciones = useCallback(async () => {
-    const isDemo = !isSupabaseConfigured || Boolean(localStorage.getItem('demo_active_role'))
-    if (isDemo) {
+    if (!isSupabaseConfigured) {
       const local = LocalStore.getSolicitudes()
       const filtered = local.filter(s => ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'].includes(s.estado))
       setAsignaciones(filtered)
