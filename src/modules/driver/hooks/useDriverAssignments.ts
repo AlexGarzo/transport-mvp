@@ -3,6 +3,8 @@ import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
 import type { Solicitud } from '@/shared/types/domain.types'
 
+const DRIVER_VISIBLE_STATES = ['RECIBIDO', 'EN_PROCESO', 'EN_CAMINO', 'COMPLETADO']
+
 export function useDriverAssignments() {
   const [asignaciones, setAsignaciones] = useState<Solicitud[]>([])
   const [loading, setLoading] = useState(true)
@@ -10,7 +12,9 @@ export function useDriverAssignments() {
   const fetchAsignaciones = useCallback(async () => {
     if (!isSupabaseConfigured) {
       const local = LocalStore.getSolicitudes()
-      const filtered = local.filter(s => ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'].includes(s.estado))
+      const filtered = local
+        .filter(s => DRIVER_VISIBLE_STATES.includes(s.estado))
+        .sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5))
       setAsignaciones(filtered)
       setLoading(false)
       return
@@ -20,19 +24,20 @@ export function useDriverAssignments() {
       const { data, error } = await supabase
         .from('solicitudes')
         .select('*, vehiculos(placa, tipo), sedes(nombre)')
-        .in('estado', ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'])
+        .in('estado', DRIVER_VISIBLE_STATES)
         .order('prioridad_manual', { ascending: true })
+        .order('created_at', { ascending: false })
 
       if (error) {
         const local = LocalStore.getSolicitudes()
-        const filtered = local.filter(s => ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'].includes(s.estado))
+        const filtered = local.filter(s => DRIVER_VISIBLE_STATES.includes(s.estado))
         setAsignaciones(filtered)
       } else {
         setAsignaciones((data ?? []) as unknown as Solicitud[])
       }
     } catch {
       const local = LocalStore.getSolicitudes()
-      const filtered = local.filter(s => ['EN_PROCESO', 'EN_CAMINO', 'COMPLETADO'].includes(s.estado))
+      const filtered = local.filter(s => DRIVER_VISIBLE_STATES.includes(s.estado))
       setAsignaciones(filtered)
     } finally {
       setLoading(false)

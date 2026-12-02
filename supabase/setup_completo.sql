@@ -156,7 +156,7 @@ CREATE POLICY "conductor_select" ON solicitudes
     conductor_id = auth.uid()
     OR (
       (auth.jwt() -> 'user_metadata' ->> 'role') = 'conductor'
-      AND estado IN ('EN_PROCESO', 'EN_CAMINO', 'COMPLETADO')
+      AND estado IN ('RECIBIDO', 'EN_PROCESO', 'EN_CAMINO', 'COMPLETADO')
     )
     OR (auth.jwt() -> 'user_metadata' ->> 'role') IN ('admin', 'coordinador')
   );
@@ -167,11 +167,11 @@ CREATE POLICY "conductor_update" ON solicitudes
     conductor_id = auth.uid()
     OR (
       (auth.jwt() -> 'user_metadata' ->> 'role') = 'conductor'
-      AND estado IN ('EN_PROCESO', 'EN_CAMINO')
+      AND estado IN ('RECIBIDO', 'EN_PROCESO', 'EN_CAMINO')
     )
   )
   WITH CHECK (
-    estado IN ('EN_CAMINO', 'COMPLETADO')
+    estado IN ('EN_PROCESO', 'EN_CAMINO', 'COMPLETADO', 'CANCELADO')
   );
 
 DROP POLICY IF EXISTS "adjuntos_select" ON adjuntos;

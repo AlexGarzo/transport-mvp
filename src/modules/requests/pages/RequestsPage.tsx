@@ -150,6 +150,12 @@ export function RequestsPage() {
                           🚗 Vehículo Asignado: {sol.vehiculos.tipo.toUpperCase()} ({sol.vehiculos.placa})
                         </p>
                       )}
+
+                      {sol.notas_logistica && (
+                        <p className="text-xs text-slate-700 bg-blue-50/70 border border-blue-100 rounded-lg px-2.5 py-1.5">
+                          <strong>Notificación del operador:</strong> {sol.notas_logistica}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 self-end md:self-center">
