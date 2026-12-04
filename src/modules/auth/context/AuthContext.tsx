@@ -22,6 +22,21 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
+function formatAuthErrorMessage(err: unknown, fallback: string): string {
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
+
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(raw)) {
+    return 'No se pudo conectar con Supabase. Verifica tu conexión o que VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env.local sean correctos.'
+  }
+
+  return raw || fallback
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [role, setRole] = useState<UserRole | null>(null)
@@ -86,32 +101,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured) {
-      toast.error('Supabase no está configurado en las variables de entorno.')
+      toast.error('Supabase no está configurado en las variables de entorno (.env.local).')
       return
     }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/solicitudes`,
-      },
-    })
-    if (error) {
-      toast.error(error.message || 'No se pudo iniciar sesión con Google')
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/solicitudes`,
+        },
+      })
+      if (error) {
+        toast.error(formatAuthErrorMessage(error, 'No se pudo iniciar sesión con Google'))
+      }
+    } catch (err) {
+      toast.error(formatAuthErrorMessage(err, 'No se pudo iniciar sesión con Google'))
     }
   }, [])
 
   const signInWithEmail = useCallback(async (email: string, password: string): Promise<EmailAuthResult> => {
     if (!isSupabaseConfigured) {
-      return { error: 'Supabase no está configurado en las variables de entorno.' }
+      return {
+        error: 'Supabase no está configurado correctamente. Reemplaza los valores de plantilla en .env.local y reinicia npm run dev.',
+      }
     }
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (error) {
-      return { error: error.message }
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (error) {
+        return { error: formatAuthErrorMessage(error, 'No se pudo iniciar sesión') }
+      }
+      if (data.user) {
+        applyRealSession(data.user)
+      }
+      return { error: null }
+    } catch (err) {
+      return { error: formatAuthErrorMessage(err, 'No se pudo iniciar sesión') }
     }
-    if (data.user) {
-      applyRealSession(data.user)
-    }
-    return { error: null }
   }, [applyRealSession])
 
   const signUpWithEmail = useCallback(async (
@@ -121,28 +146,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     cargo?: string
   ): Promise<EmailAuthResult> => {
     if (!isSupabaseConfigured) {
-      return { error: 'Supabase no está configurado en las variables de entorno.' }
+      return {
+        error: 'Supabase no está configurado correctamente. Reemplaza los valores de plantilla en .env.local y reinicia npm run dev.',
+      }
     }
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/solicitudes`,
-        data: {
-          full_name: fullName.trim(),
-          cargo: cargo?.trim() || 'Colaborador Institucional',
-          role: 'solicitante',
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/solicitudes`,
+          data: {
+            full_name: fullName.trim(),
+            cargo: cargo?.trim() || 'Colaborador Institucional',
+            role: 'solicitante',
+          },
         },
-      },
-    })
-    if (error) {
-      return { error: error.message }
+      })
+      if (error) {
+        return { error: formatAuthErrorMessage(error, 'No se pudo crear la cuenta') }
+      }
+      if (data.session?.user) {
+        applyRealSession(data.session.user)
+        return { error: null, needsConfirmation: false }
+      }
+      return { error: null, needsConfirmation: true }
+    } catch (err) {
+      return { error: formatAuthErrorMessage(err, 'No se pudo crear la cuenta') }
     }
-    if (data.session?.user) {
-      applyRealSession(data.session.user)
-      return { error: null, needsConfirmation: false }
-    }
-    return { error: null, needsConfirmation: true }
   }, [applyRealSession])
 
   const signOut = useCallback(async () => {

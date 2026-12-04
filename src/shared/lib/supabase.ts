@@ -4,6 +4,9 @@ import { createClient } from '@supabase/supabase-js'
 const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
+const isPlaceholderEnvValue = (value?: string): boolean =>
+  !value || /placeholder|xxxxxx|tu_anon_key|your[_-]|example/i.test(value.trim())
+
 /**
  * Indica si Supabase cuenta con credenciales válidas en las variables de entorno.
  * Si no está configurado, la aplicación opera en modo de demostración local con LocalStore.
@@ -12,7 +15,8 @@ export const isSupabaseConfigured = Boolean(
   envUrl &&
   envKey &&
   envUrl.startsWith('http') &&
-  !envUrl.includes('placeholder')
+  !isPlaceholderEnvValue(envUrl) &&
+  !isPlaceholderEnvValue(envKey)
 )
 
 if (!isSupabaseConfigured) {
