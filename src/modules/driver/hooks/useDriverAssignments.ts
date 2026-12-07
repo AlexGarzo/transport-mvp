@@ -5,6 +5,14 @@ import type { Solicitud } from '@/shared/types/domain.types'
 
 const DRIVER_VISIBLE_STATES = ['RECIBIDO', 'EN_PROCESO', 'EN_CAMINO', 'COMPLETADO']
 
+function formatDriverFetchError(error: { code?: string; message?: string }): string {
+  const msg = error.message || 'No se pudieron consultar las solicitudes en Supabase.'
+  if (error.code === '42501' || /permission denied/i.test(msg)) {
+    return `${msg} — Ejecuta el script 014_grant_table_permissions.sql (GRANTs y RLS) en Supabase -> SQL Editor.`
+  }
+  return msg
+}
+
 export function useDriverAssignments() {
   const [asignaciones, setAsignaciones] = useState<Solicitud[]>([])
   const [loading, setLoading] = useState(true)
@@ -32,7 +40,7 @@ export function useDriverAssignments() {
 
       if (error) {
         console.error('Error cargando solicitudes de operador:', error)
-        setErrorMessage(error.message || 'No se pudieron consultar las solicitudes en Supabase.')
+        setErrorMessage(formatDriverFetchError(error))
         setAsignaciones([])
       } else {
         setErrorMessage(null)

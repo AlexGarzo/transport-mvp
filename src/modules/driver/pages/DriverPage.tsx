@@ -54,8 +54,11 @@ function formatStatusUpdateError(err: unknown): string {
   }
   const message = errObj.message || (err instanceof Error ? err.message : '')
 
+  if (/permission denied for (table|relation)/i.test(message)) {
+    return 'Faltan permisos de tabla (GRANT) en Supabase. Ejecuta la migración 014_grant_table_permissions.sql en Supabase -> SQL Editor.'
+  }
   if (errObj.code === '42501' || /row-level security|permission denied|rls/i.test(message)) {
-    return 'Permiso denegado en Supabase (RLS). Ejecuta la migración 012_conductor_reception_rls.sql en Supabase y verifica el rol de tu cuenta.'
+    return 'Permiso denegado en Supabase (RLS). Ejecuta las migraciones 012_conductor_reception_rls.sql y 014_grant_table_permissions.sql en Supabase y verifica el rol de tu cuenta.'
   }
   if (errObj.code === '22P02' || /invalid input syntax for type uuid/i.test(message)) {
     return 'Esta solicitud tiene un ID local de ejemplo y no existe en Supabase.'

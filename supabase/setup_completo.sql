@@ -128,7 +128,16 @@ CREATE TRIGGER solicitudes_updated_at
   BEFORE UPDATE ON solicitudes
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
--- 6. Row Level Security (RLS)
+-- 6. Permisos base (GRANT) y Row Level Security (RLS)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON TABLE public.sedes TO anon, authenticated;
+GRANT SELECT ON TABLE public.dependencias TO anon, authenticated;
+GRANT SELECT ON TABLE public.vehiculos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.solicitudes TO authenticated;
+GRANT SELECT, INSERT, DELETE ON TABLE public.adjuntos TO authenticated;
+GRANT SELECT, INSERT ON TABLE public.auditoria TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+
 ALTER TABLE solicitudes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE adjuntos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auditoria ENABLE ROW LEVEL SECURITY;

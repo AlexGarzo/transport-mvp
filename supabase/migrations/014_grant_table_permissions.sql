@@ -1,0 +1,18 @@
+-- ============================================================================
+-- MIGRACIÓN 014 — Permisos de esquema y tablas (GRANT) para Supabase
+-- Ejecutar en Supabase -> SQL Editor -> New query
+-- Sin estos GRANT, PostgreSQL responde "permission denied for table solicitudes"
+-- antes incluso de evaluar las políticas RLS.
+-- ============================================================================
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
+GRANT SELECT ON TABLE public.sedes TO anon, authenticated;
+GRANT SELECT ON TABLE public.dependencias TO anon, authenticated;
+GRANT SELECT ON TABLE public.vehiculos TO authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.solicitudes TO authenticated;
+GRANT SELECT, INSERT, DELETE ON TABLE public.adjuntos TO authenticated;
+GRANT SELECT, INSERT ON TABLE public.auditoria TO authenticated;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
