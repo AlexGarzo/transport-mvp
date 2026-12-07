@@ -142,6 +142,14 @@ ALTER TABLE solicitudes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE adjuntos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE auditoria ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "sedes_select" ON public.sedes;
+CREATE POLICY "sedes_select" ON public.sedes
+  FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS "dependencias_select" ON public.dependencias;
+CREATE POLICY "dependencias_select" ON public.dependencias
+  FOR SELECT TO anon, authenticated USING (true);
+
 DROP POLICY IF EXISTS "solicitante_select_sus" ON solicitudes;
 CREATE POLICY "solicitante_select_sus" ON solicitudes
   FOR SELECT USING (solicitante_id = auth.uid());

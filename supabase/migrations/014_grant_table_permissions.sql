@@ -11,6 +11,14 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.solicitudes TO authenticate
 GRANT SELECT ON TABLE public.sedes TO anon, authenticated;
 GRANT SELECT ON TABLE public.dependencias TO anon, authenticated;
 
+DROP POLICY IF EXISTS "sedes_select" ON public.sedes;
+CREATE POLICY "sedes_select" ON public.sedes
+  FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS "dependencias_select" ON public.dependencias;
+CREATE POLICY "dependencias_select" ON public.dependencias
+  FOR SELECT TO anon, authenticated USING (true);
+
 DO $$
 BEGIN
   IF to_regclass('public.vehiculos') IS NOT NULL THEN

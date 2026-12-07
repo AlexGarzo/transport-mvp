@@ -4,8 +4,8 @@ import { DEFAULT_SEDES } from '@/shared/lib/mockData'
 import type { Sede } from '@/shared/types/domain.types'
 
 export function useSedes() {
-  const [sedes, setSedes] = useState<Sede[]>(DEFAULT_SEDES)
-  const [loading, setLoading] = useState(false)
+  const [sedes, setSedes] = useState<Sede[]>(isSupabaseConfigured ? [] : DEFAULT_SEDES)
+  const [loading, setLoading] = useState(isSupabaseConfigured)
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
