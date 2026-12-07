@@ -29,6 +29,24 @@ interface RequestFormProps {
   onCancel?: () => void
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const cleanOptionalText = (value?: string): string | null => {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
+}
+
+const isNetworkFailure = (err: unknown): boolean => {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true
+  const msg =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
+  return /failed to fetch|networkerror|load failed|network request failed/i.test(msg)
+}
+
 export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
   const { user } = useAuth()
   const { sedes, loading: loadingSedes } = useSedes()
@@ -68,37 +86,77 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
         fecha_gestion: values.fecha_gestion
       })
 
+      const origenNombre =
+        sedes.find((sede) => sede.id === values.sede_id)?.nombre || 'Sede seleccionada'
+
+      if (!isSupabaseConfigured) {
+        LocalStore.saveSolicitud({
+          solicitante_id: user?.id || 'demo-user',
+          solicitante_nombre: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Usuario Colaborador',
+          solicitante_cargo: user?.user_metadata?.cargo || 'Colaborador Institucional',
+          solicitante_email: user?.email || 'colaborador@organizacion.com',
+          sede_id: values.sede_id,
+          dependencia_id: values.dependencia_id,
+          tipo: values.tipo,
+          insumos: cleanOptionalText(values.insumos) ?? undefined,
+          origen: origenNombre,
+          destino: values.destino.trim(),
+          fecha_gestion: values.fecha_gestion,
+          observaciones_solicitante: cleanOptionalText(values.observaciones_solicitante) ?? undefined,
+          hora_en_sede: values.tipo === 'CARGA_BIOLOGICA' ? (cleanOptionalText(values.hora_en_sede) ?? undefined) : undefined,
+          hora_en_cava: values.tipo === 'CARGA_BIOLOGICA' ? (cleanOptionalText(values.hora_en_cava) ?? undefined) : undefined,
+          retirado_nombre: values.tipo === 'DEVOLUCION_ACTIVOS' ? (cleanOptionalText(values.retirado_nombre) ?? undefined) : undefined,
+          retirado_area: values.tipo === 'DEVOLUCION_ACTIVOS' ? (cleanOptionalText(values.retirado_area) ?? undefined) : undefined,
+          retirado_cargo: values.tipo === 'DEVOLUCION_ACTIVOS' ? (cleanOptionalText(values.retirado_cargo) ?? undefined) : undefined,
+          estado: 'RECIBIDO',
+          prioridad_sugerida: prioridad,
+          prioridad_manual: prioridad,
+        })
+        toast.success(`Solicitud registrada con éxito (Prioridad calculada: ${prioridad})`)
+        onSuccess?.()
+        return
+      }
+
+      if (!UUID_REGEX.test(values.sede_id) || !UUID_REGEX.test(values.dependencia_id)) {
+        toast.error('Catálogos locales desactualizados', {
+          description: 'Recarga la página para cargar las sedes y dependencias reales desde Supabase.',
+        })
+        return
+      }
+
+      const { data: authData } = await supabase.auth.getUser()
+      const activeUser = authData.user ?? user
+      if (!activeUser?.id) {
+        toast.error('Tu sesión no está activa', {
+          description: 'Cierra sesión y vuelve a ingresar antes de enviar la solicitud.',
+        })
+        return
+      }
+
       const payload = {
-        solicitante_id: user?.id || '00000000-0000-0000-0000-000000000000',
-        solicitante_nombre: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Usuario Colaborador',
-        solicitante_cargo: user?.user_metadata?.cargo || 'Colaborador Institucional',
-        solicitante_email: user?.email || 'colaborador@organizacion.com',
+        solicitante_id: activeUser.id,
+        solicitante_nombre: activeUser.user_metadata?.full_name || activeUser.email?.split('@')[0] || 'Usuario Colaborador',
+        solicitante_cargo: activeUser.user_metadata?.cargo || 'Colaborador Institucional',
+        solicitante_email: activeUser.email || 'colaborador@organizacion.com',
         sede_id: values.sede_id,
         dependencia_id: values.dependencia_id,
         tipo: values.tipo,
-        insumos: values.insumos,
-        origen: sedes.find((sede) => sede.id === values.sede_id)?.nombre || 'Sede seleccionada',
-        destino: values.destino,
+        insumos: cleanOptionalText(values.insumos),
+        origen: origenNombre,
+        destino: values.destino.trim(),
         fecha_gestion: values.fecha_gestion,
-        observaciones_solicitante: values.observaciones_solicitante,
-        // Cadena de frío
-        hora_en_sede: values.hora_en_sede,
-        hora_en_cava: values.hora_en_cava,
+        observaciones_solicitante: cleanOptionalText(values.observaciones_solicitante),
+        // Cadena de frío (null si no aplica para evitar error TIME en Postgres)
+        hora_en_sede: values.tipo === 'CARGA_BIOLOGICA' ? cleanOptionalText(values.hora_en_sede) : null,
+        hora_en_cava: values.tipo === 'CARGA_BIOLOGICA' ? cleanOptionalText(values.hora_en_cava) : null,
         // Retirado
-        retirado_nombre: values.retirado_nombre,
-        retirado_area: values.retirado_area,
-        retirado_cargo: values.retirado_cargo,
+        retirado_nombre: values.tipo === 'DEVOLUCION_ACTIVOS' ? cleanOptionalText(values.retirado_nombre) : null,
+        retirado_area: values.tipo === 'DEVOLUCION_ACTIVOS' ? cleanOptionalText(values.retirado_area) : null,
+        retirado_cargo: values.tipo === 'DEVOLUCION_ACTIVOS' ? cleanOptionalText(values.retirado_cargo) : null,
         // Gestión inicial
         estado: 'RECIBIDO',
         prioridad_sugerida: prioridad,
         prioridad_manual: prioridad
-      }
-
-      if (!isSupabaseConfigured) {
-        LocalStore.saveSolicitud(payload as any)
-        toast.success(`Solicitud registrada con éxito (Prioridad calculada: ${prioridad})`)
-        onSuccess?.()
-        return
       }
 
       const { data, error } = await supabase
@@ -107,13 +165,42 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
         .select()
 
       if (error) {
-        LocalStore.saveSolicitud(payload as any)
-        toast.warning('Solicitud guardada localmente (sin conexión al servidor)', {
-          description: `Prioridad calculada: ${prioridad}. Se sincronizará cuando se restablezca la conexión.`,
-        })
+        console.error('Error insertando solicitud en Supabase:', error)
+        if (isNetworkFailure(error)) {
+          LocalStore.saveSolicitud({
+            ...payload,
+            insumos: payload.insumos ?? undefined,
+            observaciones_solicitante: payload.observaciones_solicitante ?? undefined,
+            hora_en_sede: payload.hora_en_sede ?? undefined,
+            hora_en_cava: payload.hora_en_cava ?? undefined,
+            retirado_nombre: payload.retirado_nombre ?? undefined,
+            retirado_area: payload.retirado_area ?? undefined,
+            retirado_cargo: payload.retirado_cargo ?? undefined,
+            estado: 'RECIBIDO',
+          })
+          toast.warning('Solicitud guardada localmente (sin conexión al servidor)', {
+            description: `Prioridad calculada: ${prioridad}. Se sincronizará cuando se restablezca la conexión.`,
+          })
+        } else {
+          toast.error('No se pudo registrar la solicitud en Supabase', {
+            description: error.message || 'Verifica los datos seleccionados y los permisos de tu cuenta.',
+          })
+          return
+        }
       } else {
         const solicitudId = data?.[0]?.id
-        LocalStore.saveSolicitud({ ...payload, id: solicitudId } as any)
+        LocalStore.saveSolicitud({
+          ...payload,
+          id: solicitudId,
+          insumos: payload.insumos ?? undefined,
+          observaciones_solicitante: payload.observaciones_solicitante ?? undefined,
+          hora_en_sede: payload.hora_en_sede ?? undefined,
+          hora_en_cava: payload.hora_en_cava ?? undefined,
+          retirado_nombre: payload.retirado_nombre ?? undefined,
+          retirado_area: payload.retirado_area ?? undefined,
+          retirado_cargo: payload.retirado_cargo ?? undefined,
+          estado: 'RECIBIDO',
+        })
 
         // Subir archivos adjuntos a Supabase Storage
         if (selectedFiles.length > 0 && solicitudId) {
@@ -204,11 +291,11 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
           <div className="relative">
             <Building2 className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
             <select
-              {...register('sede_id')}
-              onChange={(e) => {
-                setValue('sede_id', e.target.value)
-                setValue('dependencia_id', '') // Reset dependencias
-              }}
+              {...register('sede_id', {
+                onChange: () => {
+                  setValue('dependencia_id', '') // Reset dependencias
+                },
+              })}
               className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
             >
               <option value="">Selecciona una sede...</option>
