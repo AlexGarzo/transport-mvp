@@ -7,12 +7,21 @@
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.solicitudes TO authenticated;
 GRANT SELECT ON TABLE public.sedes TO anon, authenticated;
 GRANT SELECT ON TABLE public.dependencias TO anon, authenticated;
-GRANT SELECT ON TABLE public.vehiculos TO authenticated;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.solicitudes TO authenticated;
-GRANT SELECT, INSERT, DELETE ON TABLE public.adjuntos TO authenticated;
-GRANT SELECT, INSERT ON TABLE public.auditoria TO authenticated;
+DO $$
+BEGIN
+  IF to_regclass('public.vehiculos') IS NOT NULL THEN
+    GRANT SELECT ON TABLE public.vehiculos TO authenticated;
+  END IF;
+  IF to_regclass('public.adjuntos') IS NOT NULL THEN
+    GRANT SELECT, INSERT, DELETE ON TABLE public.adjuntos TO authenticated;
+  END IF;
+  IF to_regclass('public.auditoria') IS NOT NULL THEN
+    GRANT SELECT, INSERT ON TABLE public.auditoria TO authenticated;
+  END IF;
+END $$;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
