@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Truck, ClipboardList, LayoutDashboard, Car, LogOut, Download } from 'lucide-react'
+import { Truck, ClipboardList, LayoutDashboard, Car, LogOut, Download, RefreshCw } from 'lucide-react'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { usePwaInstall } from '@/shared/hooks/usePwaInstall'
 import { cn } from '@/shared/lib/utils'
@@ -85,6 +85,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   </p>
                   <p className="text-2xs text-gray-400 capitalize">{role}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                  title="Recargar aplicación"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
                 <button
                   onClick={signOut}
                   className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
