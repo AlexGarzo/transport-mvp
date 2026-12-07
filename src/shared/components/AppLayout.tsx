@@ -25,7 +25,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between min-h-16 py-2 gap-3">
             {/* Logo */}
             <div className="flex items-center gap-3">
               <div className="bg-blue-600 p-2 rounded-xl shadow-xs">
@@ -48,7 +48,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   key={href}
                   onClick={() => navigate(href)}
                   className={cn(
-                    'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer',
+                    'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer',
                     currentPath.startsWith(href)
                       ? 'bg-blue-50 text-blue-700 shadow-2xs'
                       : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'

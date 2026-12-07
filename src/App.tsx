@@ -13,6 +13,9 @@ export default function App() {
         richColors
         toastOptions={{
           duration: 4000,
+          style: {
+            fontSize: '17px',
+          },
         }}
       />
     </AuthProvider>

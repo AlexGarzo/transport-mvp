@@ -34,5 +34,11 @@
   body {
     @apply bg-background text-foreground;
     font-family: 'Inter', system-ui, sans-serif;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
   }
+}
+
+body [data-sonner-toast][data-styled='true'] [data-button] {
+  font-size: 16px;
 }
