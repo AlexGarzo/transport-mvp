@@ -57,7 +57,6 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 w-full max-w-md space-y-5 border border-gray-100">
-        {/* Logo e identidad */}
         <div className="text-center space-y-2.5">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 shadow-lg text-white">
             <Truck className="w-7 h-7" />
@@ -68,7 +67,6 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Formulario con Correo y Contraseña */}
         <div className="pt-2 border-t border-gray-100 space-y-3">
           <div className="flex rounded-xl bg-gray-100 p-1 text-xs font-semibold">
             <button
@@ -169,7 +167,6 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Separador OAuth */}
           <div className="relative flex py-1 items-center">
             <div className="flex-grow border-t border-gray-200" />
             <span className="flex-shrink mx-3 text-2xs text-gray-400 uppercase font-semibold">o también</span>
@@ -192,10 +189,9 @@ export function LoginPage() {
           </button>
         </div>
 
-        {/* Pie */}
         <div className="flex items-center justify-center gap-2 text-2xs text-gray-400 pt-1">
           <LogIn className="w-3 h-3" />
-          <span>Sistema protegido con permisos RBAC</span>
+          <span>Acceso institucional autorizado</span>
         </div>
       </div>
     </div>

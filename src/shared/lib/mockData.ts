@@ -1,4 +1,4 @@
-import type { Sede, Dependencia, Vehiculo, Solicitud } from '@/shared/types/domain.types'
+import type { Sede, Dependencia, Solicitud } from '@/shared/types/domain.types'
 
 export const DEFAULT_SEDES: Sede[] = [
   { id: 'sede-1', nombre: 'Administrativa', activa: true, created_at: new Date().toISOString() },
@@ -43,14 +43,6 @@ export function getMockDependenciaId(sedeId: string, nombre: string): string {
     (dependencia) => dependencia.sede_id === sedeId && dependencia.nombre === nombre
   )?.id || 'dep-1'
 }
-
-export const DEFAULT_VEHICULOS: Vehiculo[] = [
-  { id: 'veh-1', placa: 'ABC-123', tipo: 'van', disponible: true },
-  { id: 'veh-2', placa: 'DEF-456', tipo: 'camion', disponible: true },
-  { id: 'veh-3', placa: 'GHI-789', tipo: 'sedan', disponible: true },
-  { id: 'veh-4', placa: 'JKL-012', tipo: 'moto', disponible: true },
-  { id: 'veh-5', placa: 'MNO-345', tipo: 'pickup', disponible: true },
-]
 
 export const INITIAL_SOLICITUDES: Solicitud[] = [
   {

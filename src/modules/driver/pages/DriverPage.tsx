@@ -4,6 +4,7 @@ import { useDriverAssignments } from '../hooks/useDriverAssignments'
 import { useAuth } from '@/modules/auth/hooks/useAuth'
 import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
+import { getErrorMessage } from '@/shared/lib/errors'
 import { toast } from 'sonner'
 import {
   Car,
@@ -46,24 +47,22 @@ function isValidUuid(value: string): boolean {
 }
 
 function formatStatusUpdateError(err: unknown): string {
-  const errObj = (err && typeof err === 'object' ? err : {}) as {
-    code?: string
-    message?: string
-    details?: string
-    hint?: string
-  }
-  const message = errObj.message || (err instanceof Error ? err.message : '')
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : ''
+  const message = getErrorMessage(err, '')
 
   if (/permission denied for (table|relation)/i.test(message)) {
     return 'Faltan permisos de tabla (GRANT) en Supabase. Ejecuta la migración 014_grant_table_permissions.sql en Supabase -> SQL Editor.'
   }
-  if (errObj.code === '42501' || /row-level security|permission denied|rls/i.test(message)) {
+  if (code === '42501' || /row-level security|permission denied|rls/i.test(message)) {
     return 'Permiso denegado en Supabase (RLS). Ejecuta las migraciones 012_conductor_reception_rls.sql y 014_grant_table_permissions.sql en Supabase y verifica el rol de tu cuenta.'
   }
-  if (errObj.code === '22P02' || /invalid input syntax for type uuid/i.test(message)) {
+  if (code === '22P02' || /invalid input syntax for type uuid/i.test(message)) {
     return 'Esta solicitud tiene un ID local de ejemplo y no existe en Supabase.'
   }
-  if (errObj.code === 'PGRST301' || /jwt|token|expired|not authenticated/i.test(message)) {
+  if (code === 'PGRST301' || /jwt|token|expired|not authenticated/i.test(message)) {
     return 'Tu sesión expiró o no es válida. Cierra sesión y vuelve a ingresar.'
   }
   return message || 'Verifica tu conexión y las políticas RLS de Supabase.'
@@ -211,11 +210,9 @@ export function DriverPage() {
       params.receptorDocumento ? ` (${params.receptorDocumento})` : ''
     }${params.observacionesEntrega ? ` · ${params.observacionesEntrega}` : ''}`
 
-    // 1. Cerrar solicitud en base de datos y local
     await updateSolicitudEstado(sol, 'COMPLETADO', '', resumenActa)
     saveLocalActa(actaData)
 
-    // 2. Generar PDF y subir respaldo a Supabase Storage + tabla adjuntos
     const { blob, base64, filename } = await generateActaPdf(actaData)
     const html = buildActaHtml(actaData)
 
@@ -237,7 +234,6 @@ export function DriverPage() {
         }])
       }
 
-      // 3. Intentar envío automático al correo del solicitante vía Edge Function
       try {
         const { data: fnData, error: fnError } = await supabase.functions.invoke('enviar-acta-entrega', {
           body: {
@@ -250,18 +246,18 @@ export function DriverPage() {
 
         if (!fnError && fnData?.sent) {
           emailSent = true
-          toast.success(`¡Servicio cerrado y Acta enviada a ${sol.solicitante_email}! ✅`)
+          toast.success(`Servicio cerrado y acta enviada a ${sol.solicitante_email}`)
         } else {
           emailMessage = fnData?.message || fnError?.message
-          toast.success('¡Servicio completado y Acta PDF generada! ✅')
+          toast.success('Servicio completado y acta PDF generada')
         }
       } catch {
         emailMessage = 'No se pudo contactar la función de correo automático.'
-        toast.success('¡Servicio completado y Acta PDF generada! ✅')
+        toast.success('Servicio completado y acta PDF generada')
       }
     } else {
       emailMessage = 'Modo demostración: puedes descargar el PDF o enviarlo desde tu app de correo.'
-      toast.success('¡Servicio completado y Acta PDF generada! ✅')
+      toast.success('Servicio completado y acta PDF generada')
     }
 
     return {
@@ -440,7 +436,7 @@ export function DriverPage() {
                       {sol.estado === 'RECIBIDO' && (
                         <button
                           type="button"
-                          onClick={() => handleEstadoAction(sol, 'EN_PROCESO', '¡Solicitud recepcionada! Estado notificado: EN PROCESO')}
+                          onClick={() => handleEstadoAction(sol, 'EN_PROCESO', 'Solicitud recepcionada. Estado: En proceso')}
                           disabled={isBusy}
                           className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-xl text-sm shadow-md transition-all cursor-pointer disabled:opacity-50"
                         >
@@ -452,7 +448,7 @@ export function DriverPage() {
                       {sol.estado === 'EN_PROCESO' && (
                         <button
                           type="button"
-                          onClick={() => handleEstadoAction(sol, 'EN_CAMINO', '¡Estado actualizado y notificado: EN CAMINO 📍!')}
+                          onClick={() => handleEstadoAction(sol, 'EN_CAMINO', 'Estado actualizado: En camino')}
                           disabled={isBusy}
                           className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold rounded-xl text-sm shadow-md transition-all cursor-pointer disabled:opacity-50"
                         >

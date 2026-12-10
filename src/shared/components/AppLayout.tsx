@@ -22,11 +22,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
-      {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between min-h-16 py-2 gap-3">
-            {/* Logo */}
             <div className="flex items-center gap-3">
               <div className="bg-blue-600 p-2 rounded-xl shadow-xs">
                 <Truck className="w-5 h-5 text-white" />
@@ -36,12 +34,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   Transporte Corporativo
                 </span>
                 <span className="text-2xs text-blue-600 font-semibold tracking-wide block uppercase">
-                  Gestión & Despacho V1
+                  Gestión y Despacho
                 </span>
               </div>
             </div>
 
-            {/* Navegación por Módulos */}
             <nav className="flex items-center gap-1">
               {visibleItems.map(({ href, label, icon: Icon }) => (
                 <button
@@ -106,14 +103,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Contenido principal */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
         {children}
       </main>
 
-      {/* Footer */}
       <footer className="bg-white border-t border-gray-100 py-3 text-center text-xs text-gray-400">
-        Sistema de Transporte Corporativo — Gestión & Despacho V1
+        Sistema de Transporte Corporativo — Gestión y Despacho
       </footer>
     </div>
   )

@@ -41,9 +41,8 @@ export function getPrioridadColor(prioridad: number): string {
   return 'bg-green-100 text-green-800 border-green-200'
 }
 
-/** Etiquetas legibles para el tipo de solicitud. */
 export const TIPO_LABELS: Record<TipoSolicitud, string> = {
-  TRANSPORTE_GENERAL: '📦 Transporte General',
-  CARGA_BIOLOGICA: '🧊 Carga Biológica / Vacunación',
-  DEVOLUCION_ACTIVOS: '🔄 Activos',
+  TRANSPORTE_GENERAL: 'Transporte General',
+  CARGA_BIOLOGICA: 'Carga Biológica / Vacunación',
+  DEVOLUCION_ACTIVOS: 'Activos',
 }

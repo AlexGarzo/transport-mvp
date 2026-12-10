@@ -1,50 +1,65 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { DEFAULT_DEPENDENCIAS } from '@/shared/lib/mockData'
 import type { Dependencia } from '@/shared/types/domain.types'
 
+interface DependenciasState {
+  sedeId: string | null
+  items: Dependencia[]
+}
+
 export function useDependencias(sedeId: string | null) {
-  const [dependencias, setDependencias] = useState<Dependencia[]>([])
-  const [loading, setLoading] = useState(false)
+  const [resolved, setResolved] = useState<DependenciasState>({
+    sedeId: null,
+    items: [],
+  })
 
   useEffect(() => {
-    if (!sedeId) {
-      setDependencias([])
-      return
-    }
+    if (!sedeId || !isSupabaseConfigured) return
 
-    if (!isSupabaseConfigured) {
-      const filtered = DEFAULT_DEPENDENCIAS.filter(d => d.sede_id === sedeId)
-      setDependencias(filtered)
-      return
-    }
+    let active = true
 
-    async function fetchDeps() {
-      setLoading(true)
+    async function fetchDeps(targetSedeId: string) {
       try {
         const { data, error } = await supabase
           .from('dependencias')
           .select('*')
-          .eq('sede_id', sedeId)
+          .eq('sede_id', targetSedeId)
           .eq('activa', true)
           .order('nombre')
 
-        if (error || !data || data.length === 0) {
-          const filtered = DEFAULT_DEPENDENCIAS.filter(d => d.sede_id === sedeId)
-          setDependencias(filtered)
-        } else {
-          setDependencias(data)
-        }
+        if (!active) return
+
+        const items =
+          error || !data || data.length === 0
+            ? DEFAULT_DEPENDENCIAS.filter((d) => d.sede_id === targetSedeId)
+            : data
+        setResolved({ sedeId: targetSedeId, items })
       } catch {
-        const filtered = DEFAULT_DEPENDENCIAS.filter(d => d.sede_id === sedeId)
-        setDependencias(filtered)
-      } finally {
-        setLoading(false)
+        if (!active) return
+        setResolved({
+          sedeId: targetSedeId,
+          items: DEFAULT_DEPENDENCIAS.filter((d) => d.sede_id === targetSedeId),
+        })
       }
     }
 
-    fetchDeps()
+    void fetchDeps(sedeId)
+
+    return () => {
+      active = false
+    }
   }, [sedeId])
+
+  const dependencias = useMemo(() => {
+    if (!sedeId) return []
+    if (!isSupabaseConfigured) {
+      return DEFAULT_DEPENDENCIAS.filter((d) => d.sede_id === sedeId)
+    }
+    return resolved.sedeId === sedeId ? resolved.items : []
+  }, [sedeId, resolved])
+
+  const loading = Boolean(sedeId && isSupabaseConfigured && resolved.sedeId !== sedeId)
 
   return { dependencias, loading }
 }

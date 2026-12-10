@@ -1,46 +1,22 @@
-import { createContext, useContext, useEffect, useState, useCallback, useMemo, type ReactNode } from 'react'
+import { useEffect, useState, useCallback, useMemo, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
+import { getErrorMessage, isNetworkError } from '@/shared/lib/errors'
 import type { UserRole } from '@/shared/types/domain.types'
 import { toast } from 'sonner'
+import { AuthContext, type AuthContextType, type EmailAuthResult } from './auth-context'
 
-interface EmailAuthResult {
-  error: string | null
-  needsConfirmation?: boolean
-}
-
-interface AuthContextType {
-  user: User | null
-  role: UserRole | null
-  loading: boolean
-  isAuthenticated: boolean
-  signInWithGoogle: () => Promise<void>
-  signInWithEmail: (email: string, password: string) => Promise<EmailAuthResult>
-  signUpWithEmail: (email: string, password: string, fullName: string, cargo?: string) => Promise<EmailAuthResult>
-  signOut: () => Promise<void>
-}
-
-const AuthContext = createContext<AuthContextType | null>(null)
-
-function formatAuthErrorMessage(err: unknown, fallback: string): string {
-  const raw =
-    err instanceof Error
-      ? err.message
-      : typeof err === 'object' && err !== null && 'message' in err
-        ? String((err as { message?: unknown }).message ?? '')
-        : ''
-
-  if (/failed to fetch|networkerror|load failed|network request failed/i.test(raw)) {
-    return 'No se pudo conectar con Supabase. Verifica tu conexión o que VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env.local sean correctos.'
+function formatAuthError(err: unknown, fallback: string): string {
+  if (isNetworkError(err)) {
+    return 'No se pudo conectar con Supabase. Verifica tu conexión o las variables VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en .env.local.'
   }
-
-  return raw || fallback
+  return getErrorMessage(err, fallback)
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [role, setRole] = useState<UserRole | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(isSupabaseConfigured)
 
   const applyRealSession = useCallback((supaUser: User) => {
     const supaRole = (supaUser.user_metadata?.role as UserRole) ?? 'solicitante'
@@ -54,13 +30,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('demo_active_role')
 
     if (!isSupabaseConfigured) {
-      Promise.resolve().then(() => {
-        if (active) {
-          setUser(null)
-          setRole(null)
-          setLoading(false)
-        }
-      })
       return () => {
         active = false
       }
@@ -112,30 +81,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       })
       if (error) {
-        toast.error(formatAuthErrorMessage(error, 'No se pudo iniciar sesión con Google'))
+        toast.error(formatAuthError(error, 'No se pudo iniciar sesión con Google'))
       }
     } catch (err) {
-      toast.error(formatAuthErrorMessage(err, 'No se pudo iniciar sesión con Google'))
+      toast.error(formatAuthError(err, 'No se pudo iniciar sesión con Google'))
     }
   }, [])
 
   const signInWithEmail = useCallback(async (email: string, password: string): Promise<EmailAuthResult> => {
     if (!isSupabaseConfigured) {
       return {
-        error: 'Supabase no está configurado correctamente. Reemplaza los valores de plantilla en .env.local y reinicia npm run dev.',
+        error: 'Supabase no está configurado. Reemplaza los valores de plantilla en .env.local y reinicia el servidor.',
       }
     }
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
       if (error) {
-        return { error: formatAuthErrorMessage(error, 'No se pudo iniciar sesión') }
+        return { error: formatAuthError(error, 'No se pudo iniciar sesión') }
       }
       if (data.user) {
         applyRealSession(data.user)
       }
       return { error: null }
     } catch (err) {
-      return { error: formatAuthErrorMessage(err, 'No se pudo iniciar sesión') }
+      return { error: formatAuthError(err, 'No se pudo iniciar sesión') }
     }
   }, [applyRealSession])
 
@@ -147,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ): Promise<EmailAuthResult> => {
     if (!isSupabaseConfigured) {
       return {
-        error: 'Supabase no está configurado correctamente. Reemplaza los valores de plantilla en .env.local y reinicia npm run dev.',
+        error: 'Supabase no está configurado. Reemplaza los valores de plantilla en .env.local y reinicia el servidor.',
       }
     }
     try {
@@ -164,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       })
       if (error) {
-        return { error: formatAuthErrorMessage(error, 'No se pudo crear la cuenta') }
+        return { error: formatAuthError(error, 'No se pudo crear la cuenta') }
       }
       if (data.session?.user) {
         applyRealSession(data.session.user)
@@ -172,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return { error: null, needsConfirmation: true }
     } catch (err) {
-      return { error: formatAuthErrorMessage(err, 'No se pudo crear la cuenta') }
+      return { error: formatAuthError(err, 'No se pudo crear la cuenta') }
     }
   }, [applyRealSession])
 
@@ -182,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         await supabase.auth.signOut()
       } catch {
-        // offline fallback
+        // Permite cerrar sesión localmente aunque falle la red
       }
     }
     setUser(null)
@@ -207,12 +176,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth(): AuthContextType {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth debe usarse dentro de un <AuthProvider>')
-  }
-  return context
 }

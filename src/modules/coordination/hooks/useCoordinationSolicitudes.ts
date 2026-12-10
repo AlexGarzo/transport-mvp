@@ -1,64 +1,61 @@
 import { useEffect, useState, useCallback } from 'react'
 import { supabase, isSupabaseConfigured } from '@/shared/lib/supabase'
 import { LocalStore } from '@/shared/lib/store'
+import { useSolicitudesSubscription } from '@/shared/hooks/useSolicitudesSubscription'
 import type { Solicitud } from '@/shared/types/domain.types'
 
-export function useCoordinationSolicitudes() {
-  const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
-  const [loading, setLoading] = useState(true)
+function sortLocalByPriority(): Solicitud[] {
+  return LocalStore.getSolicitudes().sort(
+    (a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)
+  )
+}
 
-  const fetchSolicitudes = useCallback(async () => {
+async function fetchAllSolicitudes(): Promise<Solicitud[]> {
+  try {
+    const { data, error } = await supabase
+      .from('solicitudes')
+      .select('*, sedes(nombre), dependencias(nombre)')
+      .order('prioridad_manual', { ascending: true })
+
+    if (error) return sortLocalByPriority()
+    return (data ?? []) as unknown as Solicitud[]
+  } catch {
+    return sortLocalByPriority()
+  }
+}
+
+export function useCoordinationSolicitudes() {
+  const [solicitudes, setSolicitudes] = useState<Solicitud[]>(() =>
+    isSupabaseConfigured ? [] : sortLocalByPriority()
+  )
+  const [loading, setLoading] = useState(isSupabaseConfigured)
+
+  const refresh = useCallback(async () => {
     if (!isSupabaseConfigured) {
-      const local = LocalStore.getSolicitudes()
-      setSolicitudes(local.sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)))
-      setLoading(false)
+      setSolicitudes(sortLocalByPriority())
       return
     }
-
-    try {
-      const { data, error } = await supabase
-        .from('solicitudes')
-        .select('*, sedes(nombre), dependencias(nombre)')
-        .order('prioridad_manual', { ascending: true })
-
-      if (error) {
-        const local = LocalStore.getSolicitudes()
-        setSolicitudes(local.sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)))
-      } else {
-        setSolicitudes((data ?? []) as unknown as Solicitud[])
-      }
-    } catch {
-      const local = LocalStore.getSolicitudes()
-      setSolicitudes(local.sort((a, b) => (a.prioridad_manual ?? 5) - (b.prioridad_manual ?? 5)))
-    } finally {
-      setLoading(false)
-    }
+    const items = await fetchAllSolicitudes()
+    setSolicitudes(items)
+    setLoading(false)
   }, [])
 
   useEffect(() => {
-    fetchSolicitudes()
+    if (!isSupabaseConfigured) return
 
-    const handleUpdate = () => fetchSolicitudes()
-    window.addEventListener('solicitudes-updated', handleUpdate)
-
-    if (!isSupabaseConfigured) {
-      return () => {
-        window.removeEventListener('solicitudes-updated', handleUpdate)
-      }
-    }
-
-    const channel = supabase
-      .channel('coordinacion-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'solicitudes' }, () => {
-        fetchSolicitudes()
-      })
-      .subscribe()
+    let active = true
+    fetchAllSolicitudes().then((items) => {
+      if (!active) return
+      setSolicitudes(items)
+      setLoading(false)
+    })
 
     return () => {
-      window.removeEventListener('solicitudes-updated', handleUpdate)
-      supabase.removeChannel(channel)
+      active = false
     }
-  }, [fetchSolicitudes])
+  }, [])
 
-  return { solicitudes, loading, refetch: fetchSolicitudes }
+  useSolicitudesSubscription('coordinacion-realtime', refresh)
+
+  return { solicitudes, loading, refetch: refresh }
 }

@@ -1,7 +1,3 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Tipos globales del dominio — Sistema de Transporte Corporativo
-// ─────────────────────────────────────────────────────────────────────────────
-
 export type UserRole = 'solicitante' | 'coordinador' | 'conductor' | 'admin'
 
 export type EstadoSolicitud =

@@ -8,10 +8,9 @@ export function useSedes() {
   const [loading, setLoading] = useState(isSupabaseConfigured)
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setSedes(DEFAULT_SEDES)
-      return
-    }
+    if (!isSupabaseConfigured) return
+
+    let active = true
 
     async function fetchSedes() {
       try {
@@ -20,6 +19,8 @@ export function useSedes() {
           .select('*')
           .eq('activa', true)
           .order('nombre')
+
+        if (!active) return
 
         if (error || !data || data.length === 0) {
           setSedes(DEFAULT_SEDES)
@@ -33,13 +34,17 @@ export function useSedes() {
           )
         }
       } catch {
-        setSedes(DEFAULT_SEDES)
+        if (active) setSedes(DEFAULT_SEDES)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
-    fetchSedes()
+    void fetchSedes()
+
+    return () => {
+      active = false
+    }
   }, [])
 
   return { sedes, loading }

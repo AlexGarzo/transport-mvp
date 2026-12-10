@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Upload, X, FileText, Image as ImageIcon } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface FileUploadProps {
   files: File[]
   onFilesChange: (files: File[]) => void
 }
+
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
 
 export function FileUploadField({ files, onFilesChange }: FileUploadProps) {
   const [dragActive, setDragActive] = useState(false)
@@ -12,15 +15,16 @@ export function FileUploadField({ files, onFilesChange }: FileUploadProps) {
   const handleFiles = (newFiles: FileList | null) => {
     if (!newFiles) return
     const validFiles: File[] = []
-    for (let i = 0; i < newFiles.length; i++) {
-      const file = newFiles[i]
-      if (file.size <= 10 * 1024 * 1024) { // 10MB
+    for (const file of Array.from(newFiles)) {
+      if (file.size <= MAX_FILE_SIZE_BYTES) {
         validFiles.push(file)
       } else {
-        alert(`El archivo ${file.name} supera el límite de 10MB`)
+        toast.error(`El archivo ${file.name} supera el límite de 10 MB`)
       }
     }
-    onFilesChange([...files, ...validFiles])
+    if (validFiles.length > 0) {
+      onFilesChange([...files, ...validFiles])
+    }
   }
 
   const removeFile = (index: number) => {
@@ -32,9 +36,12 @@ export function FileUploadField({ files, onFilesChange }: FileUploadProps) {
       <label className="block text-sm font-medium text-gray-700">
         Adjuntos de Respaldo (Fotos de insumos, actas o remisiones)
       </label>
-      
+
       <div
-        onDragOver={(e) => { e.preventDefault(); setDragActive(true) }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragActive(true)
+        }}
         onDragLeave={() => setDragActive(false)}
         onDrop={(e) => {
           e.preventDefault()
@@ -63,7 +70,7 @@ export function FileUploadField({ files, onFilesChange }: FileUploadProps) {
               Haz clic para subir o arrastra archivos aquí
             </p>
             <p className="text-xs text-gray-400 mt-0.5">
-              PNG, JPG, PDF hasta 10MB (Sin datos clínicos nominales)
+              PNG, JPG o PDF hasta 10 MB (sin datos de pacientes)
             </p>
           </div>
         </div>
@@ -72,7 +79,10 @@ export function FileUploadField({ files, onFilesChange }: FileUploadProps) {
       {files.length > 0 && (
         <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white overflow-hidden">
           {files.map((file, idx) => (
-            <li key={idx} className="flex items-center justify-between p-3 text-sm">
+            <li
+              key={`${file.name}-${file.size}-${file.lastModified}-${idx}`}
+              className="flex items-center justify-between p-3 text-sm"
+            >
               <div className="flex items-center gap-2.5 truncate">
                 {file.type.startsWith('image/') ? (
                   <ImageIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
@@ -81,13 +91,14 @@ export function FileUploadField({ files, onFilesChange }: FileUploadProps) {
                 )}
                 <span className="truncate font-medium text-gray-700">{file.name}</span>
                 <span className="text-xs text-gray-400">
-                  ({(file.size / 1024).toFixed(0)} KB)
+                  ({Math.round(file.size / 1024)} KB)
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => removeFile(idx)}
-                className="text-gray-400 hover:text-red-500 p-1 rounded-md transition-colors"
+                className="text-gray-400 hover:text-red-500 p-1 rounded-md transition-colors cursor-pointer"
+                title="Quitar archivo"
               >
                 <X className="w-4 h-4" />
               </button>

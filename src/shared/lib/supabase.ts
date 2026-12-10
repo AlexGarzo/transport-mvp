@@ -28,5 +28,4 @@ if (!isSupabaseConfigured) {
 const supabaseUrl = isSupabaseConfigured ? envUrl! : 'https://placeholder.supabase.co'
 const supabaseAnonKey = isSupabaseConfigured ? envKey! : 'placeholder-anon-key'
 
-/** Cliente único de Supabase — importar desde aquí en todo el proyecto. */
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
