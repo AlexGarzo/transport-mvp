@@ -79,6 +79,7 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
 
   const selectedSedeId = watch('sede_id')
   const selectedTipo = watch('tipo')
+  const isActivos = selectedTipo === 'DEVOLUCION_ACTIVOS'
   const { dependencias, loading: loadingDeps } = useDependencias(selectedSedeId)
 
   const onSubmit = async (values: RequestFormValues) => {
@@ -286,7 +287,13 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
               <input
                 type="radio"
                 value={id}
-                {...register('tipo')}
+                {...register('tipo', {
+                  onChange: (e) => {
+                    if ((e.target.value === 'DEVOLUCION_ACTIVOS') !== isActivos) {
+                      setValue('destino', '')
+                    }
+                  },
+                })}
                 className="sr-only"
               />
               <div className="flex items-center gap-2 font-semibold text-sm text-gray-900 mb-1">
@@ -430,17 +437,26 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Punto de Destino *
+            {isActivos ? 'Punto de Destino (Dirección) *' : 'Punto de Destino *'}
           </label>
           <div className="relative">
             <MapPin className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
-            <select
-              {...register('destino')}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-            >
-              <option value="">Selecciona una sede de destino...</option>
-              {renderSedeOptions(false)}
-            </select>
+            {isActivos ? (
+              <input
+                type="text"
+                placeholder="Ingresa la dirección de destino..."
+                {...register('destino')}
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            ) : (
+              <select
+                {...register('destino')}
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              >
+                <option value="">Selecciona una sede de destino...</option>
+                {renderSedeOptions(false)}
+              </select>
+            )}
           </div>
           {errors.destino && (
             <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
