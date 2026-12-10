@@ -14,6 +14,7 @@ export const DEFAULT_SEDES: Sede[] = [
   { id: 'sede-12', nombre: 'Spazio', activa: true, created_at: new Date().toISOString() },
   { id: 'sede-13', nombre: 'Otra', activa: true, created_at: new Date().toISOString() },
   { id: 'sede-14', nombre: 'Laboratorio', activa: true, created_at: new Date().toISOString() },
+  { id: 'sede-15', nombre: 'Bodega Principal', activa: true, created_at: new Date().toISOString() },
 ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 
 const DEPENDENCIA_NAMES = [
