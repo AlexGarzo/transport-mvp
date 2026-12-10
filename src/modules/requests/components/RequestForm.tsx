@@ -36,6 +36,9 @@ const cleanOptionalText = (value?: string): string | null => {
   return trimmed ? trimmed : null
 }
 
+const getSedeDisplayName = (nombre: string): string =>
+  nombre.trim().toLowerCase() === 'espacio' ? 'Spazio' : nombre
+
 const isNetworkFailure = (err: unknown): boolean => {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true
   const msg =
@@ -86,8 +89,8 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
         fecha_gestion: values.fecha_gestion
       })
 
-      const origenNombre =
-        sedes.find((sede) => sede.id === values.sede_id)?.nombre || 'Sede seleccionada'
+      const sedeOrigen = sedes.find((sede) => sede.id === values.sede_id)
+      const origenNombre = sedeOrigen ? getSedeDisplayName(sedeOrigen.nombre) : 'Sede seleccionada'
 
       if (!isSupabaseConfigured) {
         LocalStore.saveSolicitud({
@@ -228,6 +231,20 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
     }
   }
 
+  const renderSedeOptions = (useIdAsValue: boolean) =>
+    loadingSedes ? (
+      <option disabled>Cargando sedes parametrizadas...</option>
+    ) : (
+      sedes.map((s) => {
+        const displayName = getSedeDisplayName(s.nombre)
+        return (
+          <option key={s.id} value={useIdAsValue ? s.id : displayName} translate="no">
+            {displayName}
+          </option>
+        )
+      })
+    )
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 bg-white p-6 sm:p-8 rounded-2xl border border-gray-200 shadow-sm">
       {/* 1. Datos del Solicitante (Perfil SSO) */}
@@ -299,15 +316,7 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
               className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
             >
               <option value="">Selecciona una sede...</option>
-              {loadingSedes ? (
-                <option disabled>Cargando sedes parametrizadas...</option>
-              ) : (
-                sedes.map((s) => (
-                  <option key={s.id} value={s.id} translate="no">
-                    {s.nombre.trim().toLowerCase() === 'espacio' ? 'Spazio' : s.nombre}
-                  </option>
-                ))
-              )}
+              {renderSedeOptions(true)}
             </select>
           </div>
           {errors.sede_id && (
@@ -425,14 +434,19 @@ export function RequestForm({ onSuccess, onCancel }: RequestFormProps) {
           </label>
           <div className="relative">
             <MapPin className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Dirección o Sede final"
+            <select
               {...register('destino')}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+            >
+              <option value="">Selecciona una sede de destino...</option>
+              {renderSedeOptions(false)}
+            </select>
           </div>
-          {errors.destino && <p className="text-xs text-red-500 mt-1">{errors.destino.message}</p>}
+          {errors.destino && (
+            <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" /> {errors.destino.message}
+            </p>
+          )}
         </div>
 
         <div>
