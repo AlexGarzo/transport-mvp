@@ -30,6 +30,20 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
+export function sanitizePdfText(value?: string): string {
+  if (!value) return ''
+  return value
+    .replace(/[\u00A0\u202F]/g, ' ')
+    .replace(/→/g, '->')
+    .replace(/[—–]/g, '-')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[\u{10000}-\u{10FFFF}]/gu, '')
+    .replace(/[^\x20-\x7E\xA1-\xFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export function buildActaNumero(solicitudId: string): string {
   const shortId = solicitudId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase() || '0000'
   return `ACTA-${shortId}`
@@ -89,16 +103,19 @@ export async function generateActaPdf(
   const margin = 16
   const contentWidth = pageWidth - margin * 2
 
+  const safeNumeroActa = sanitizePdfText(data.numeroActa)
+  const safeFechaHora = sanitizePdfText(data.fechaHoraEntrega)
+
   // Encabezado corporativo
   doc.setFillColor(30, 64, 175)
   doc.rect(0, 0, pageWidth, 30, 'F')
   doc.setTextColor(255, 255, 255)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(15)
-  doc.text('ACTA DE ENTREGA — TRANSPORTE CORPORATIVO', margin, 14)
+  doc.text('ACTA DE ENTREGA - TRANSPORTE CORPORATIVO', margin, 14)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
-  doc.text(`${data.numeroActa}   |   ${data.fechaHoraEntrega}`, margin, 22)
+  doc.text(`${safeNumeroActa}   |   ${safeFechaHora}`, margin, 22)
 
   let y = 40
   doc.setTextColor(17, 24, 39)
@@ -109,24 +126,25 @@ export async function generateActaPdf(
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(10)
     doc.setTextColor(30, 64, 175)
-    doc.text(title, margin + 3, y + 5)
+    doc.text(sanitizePdfText(title), margin + 3, y + 5)
     y += 11
     doc.setTextColor(17, 24, 39)
   }
 
   const addField = (label: string, value?: string) => {
-    if (!value) return
+    const cleanValue = sanitizePdfText(value)
+    if (!cleanValue) return
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(9.5)
-    doc.text(`${label}:`, margin, y)
+    doc.text(`${sanitizePdfText(label)}:`, margin, y)
     doc.setFont('helvetica', 'normal')
-    const lines = doc.splitTextToSize(value, contentWidth - 46) as string[]
+    const lines = doc.splitTextToSize(cleanValue, contentWidth - 46) as string[]
     doc.text(lines, margin + 45, y)
     y += Math.max(6, lines.length * 5)
   }
 
   addSectionTitle('1. DATOS DE LA SOLICITUD')
-  addField('Número de Acta', data.numeroActa)
+  addField('Número de Acta', safeNumeroActa)
   addField('Solicitante', `${data.solicitanteNombre} (${data.solicitanteCargo})`)
   addField('Correo', data.solicitanteEmail)
   addField('Tipo de Servicio', data.tipoLabel)
@@ -139,7 +157,7 @@ export async function generateActaPdf(
   addField('Operador', data.operadorNombre)
   addField('Recibido por', data.receptorNombre)
   addField('Documento / Cargo', data.receptorDocumento)
-  addField('Fecha y Hora', data.fechaHoraEntrega)
+  addField('Fecha y Hora', safeFechaHora)
   addField('Observaciones', data.observacionesEntrega || 'Sin novedades')
 
   if (data.firmaDataUrl) {
@@ -155,7 +173,7 @@ export async function generateActaPdf(
     y += 37
     doc.setFontSize(8.5)
     doc.setTextColor(107, 114, 128)
-    doc.text(`Firmado por: ${data.receptorNombre}`, margin, y)
+    doc.text(`Firmado por: ${sanitizePdfText(data.receptorNombre)}`, margin, y)
   }
 
   doc.setFontSize(8)
