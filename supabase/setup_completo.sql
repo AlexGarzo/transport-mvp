@@ -228,7 +228,7 @@ DROP POLICY IF EXISTS "auditoria_insert" ON auditoria;
 CREATE POLICY "auditoria_insert" ON auditoria
   FOR INSERT WITH CHECK (usuario_id = auth.uid());
 
--- 7. Datos semilla (13 sedes, 8 dependencias por sede, 5 vehículos)
+-- 7. Datos semilla (13 sedes, 9 dependencias por sede, 5 vehículos)
 INSERT INTO sedes (id, nombre, activa) VALUES
   ('a1000000-0000-0000-0000-000000000001', 'Administrativa', true),
   ('a1000000-0000-0000-0000-000000000002', 'Centro', true),
@@ -255,6 +255,7 @@ SELECT
 FROM sedes
 CROSS JOIN (
   VALUES
+    ('Bodega Principal'),
     ('Farmacia'),
     ('Financiera'),
     ('Gerencia General'),

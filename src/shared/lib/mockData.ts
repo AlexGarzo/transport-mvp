@@ -17,6 +17,7 @@ export const DEFAULT_SEDES: Sede[] = [
 ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 
 const DEPENDENCIA_NAMES = [
+  'Bodega Principal',
   'Farmacia',
   'Financiera',
   'Gerencia General',
